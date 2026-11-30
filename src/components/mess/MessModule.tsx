@@ -454,12 +454,12 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
               setRows(rows.map((r, j) => (j === i ? { ...r, name: e.target.value } : r)))
             }
             placeholder="Charge head name"
-            className="flex-1 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60"
+            className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60"
           />
           <button
             type="button"
             onClick={() => setRows(rows.filter((_, j) => j !== i))}
-            className="p-2 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition"
+            className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition"
             title="Remove head"
           >
             <X className="w-4 h-4" />
@@ -477,8 +477,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
   );
 
   const inputCls =
-    'w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60';
-  const labelCls = 'block text-xs font-semibold text-slate-400 mb-1';
+    'w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60';
+  const labelCls = 'block text-xs font-semibold text-slate-500 dark:text-slate-500 dark:text-slate-400 mb-1';
 
   // -------------------------------------------------------------------------
   // Render
@@ -496,7 +496,7 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 ${
                   activeMonth && m.id === activeMonth.id
                     ? 'bg-[#2f9be8] text-white shadow-lg shadow-sky-500/25'
-                    : 'bg-slate-800/80 text-slate-300 border border-slate-700/60 hover:bg-slate-800'
+                    : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700/60 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {m.label}
@@ -517,15 +517,15 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
             onClick={() => setRemarksFilter('all')}
             className={`p-3 md:p-3.5 rounded-xl border cursor-pointer transition ${
               remarksFilter === 'all'
-                ? 'bg-slate-800 border-teal-500/50'
-                : 'bg-slate-900 border-slate-800 hover:border-slate-600'
+                ? 'bg-slate-100 dark:bg-slate-800 border-teal-500/50'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] md:text-xs text-slate-400">Total Members</span>
+              <span className="text-[11px] md:text-xs text-slate-500 dark:text-slate-400">Total Members</span>
               <Users className="w-3.5 h-3.5 text-teal-400" />
             </div>
-            <div className="text-xl md:text-3xl font-bold font-mono text-slate-100 mt-0.5">
+            <div className="text-xl md:text-3xl font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5">
               {stats.members}
             </div>
             <span className="text-[9px] md:text-[10px] text-slate-500">
@@ -533,12 +533,12 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
             </span>
           </div>
 
-          <div className="p-3 md:p-3.5 rounded-xl border bg-slate-900 border-slate-800">
+          <div className="p-3 md:p-3.5 rounded-xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] md:text-xs text-slate-400">Total Bill</span>
+              <span className="text-[11px] md:text-xs text-slate-500 dark:text-slate-400">Total Bill</span>
               <Receipt className="w-3.5 h-3.5 text-sky-400" />
             </div>
-            <div className="text-xl md:text-3xl font-bold font-mono text-slate-100 mt-0.5">
+            <div className="text-xl md:text-3xl font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5">
               {formatTaka(stats.totalBill)}
             </div>
             <span className="text-[9px] md:text-[10px] text-slate-500">All members combined</span>
@@ -548,8 +548,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
             onClick={() => setRemarksFilter('paid')}
             className={`p-3 md:p-3.5 rounded-xl border cursor-pointer transition ${
               remarksFilter === 'paid'
-                ? 'bg-slate-800 border-emerald-500/50'
-                : 'bg-slate-900 border-slate-800 hover:border-slate-600'
+                ? 'bg-slate-100 dark:bg-slate-800 border-emerald-500/50'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -568,8 +568,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
             onClick={() => setRemarksFilter('due')}
             className={`p-3 md:p-3.5 rounded-xl border cursor-pointer transition ${
               remarksFilter === 'due'
-                ? 'bg-slate-800 border-red-500/50'
-                : 'bg-slate-900 border-slate-800 hover:border-slate-600'
+                ? 'bg-slate-100 dark:bg-slate-800 border-red-500/50'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -593,20 +593,20 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name or BD No…"
-              className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60"
+              className="w-full pl-9 pr-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60"
             />
           </div>
           <button
             onClick={openHeadsModal}
             disabled={!activeMonth}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/60 rounded-lg transition disabled:opacity-40"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700/60 rounded-lg transition disabled:opacity-40"
           >
             <ListPlus className="w-3.5 h-3.5" /> Edit Heads
           </button>
           <button
             onClick={() => window.print()}
             disabled={!activeMonth}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/60 rounded-lg transition disabled:opacity-40"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700/60 rounded-lg transition disabled:opacity-40"
           >
             <Printer className="w-3.5 h-3.5" /> Print
           </button>
@@ -919,8 +919,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-slate-400 mt-2">
-                Total: <span className="font-mono font-bold text-slate-200">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                Total: <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
                   {formatTaka(
                     activeMonth.heads.reduce(
                       (sum, h) => sum + (parseFloat(chargeInputs[h] ?? '') || 0),
@@ -960,11 +960,11 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setIsMemberModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition"
+              className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
             >
               Cancel
             </button>
@@ -1001,7 +1001,7 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
             {renderHeadRowsEditor(monthHeadRows, setMonthHeadRows)}
           </div>
           {data.months.length > 0 && (
-            <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={copyMembersInput}
@@ -1016,11 +1016,11 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
               {monthError}
             </p>
           )}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setIsMonthModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition"
+              className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
             >
               Cancel
             </button>
@@ -1043,7 +1043,7 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
         maxWidth="lg"
       >
         <form onSubmit={handleSaveHeads} className="space-y-4">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Renaming a head keeps its amounts. Removing a head deletes its amounts
             from every member in this month.
           </p>
@@ -1053,11 +1053,11 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
               {headsError}
             </p>
           )}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setIsHeadsModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition"
+              className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
             >
               Cancel
             </button>

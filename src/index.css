@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Class-based dark mode (same as Office Management): the `dark` class on
+   <html> decides, so Settings → App Theme controls the whole app. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

@@ -117,6 +117,30 @@ export function addPendingUser(
   return record;
 }
 
+/** Add a user directly from User Management (Settings), with a chosen status. */
+export function addRegisteredUser(
+  user: Omit<RegisteredUser, 'status' | 'createdAt'>,
+  status: 'pending' | 'approved'
+): RegisteredUser {
+  const record: RegisteredUser = {
+    ...user,
+    status,
+    createdAt: new Date().toISOString(),
+  };
+  const users = loadUsers().filter((u) => u.bdNo !== user.bdNo);
+  users.push(record);
+  saveUsers(users);
+  return record;
+}
+
+/** Update a registered user's profile fields from User Management. */
+export function updateRegisteredUser(
+  bdNo: string,
+  patch: Partial<Pick<RegisteredUser, 'rank' | 'name' | 'trade' | 'unit' | 'mobile' | 'status'>>
+): void {
+  saveUsers(loadUsers().map((u) => (u.bdNo === bdNo ? { ...u, ...patch } : u)));
+}
+
 export function approveUser(bdNo: string): void {
   const users = loadUsers().map((u) =>
     u.bdNo === bdNo ? { ...u, status: 'approved' as const } : u

@@ -101,11 +101,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         } rounded-xl text-xs font-bold transition active:scale-[0.98] cursor-pointer ${
           isActive
             ? 'bg-gradient-to-r from-[#059669] to-[#0d9488] text-white shadow-md shadow-emerald-600/25 border border-emerald-500/40'
-            : 'bg-white text-slate-700 hover:bg-emerald-50/80 hover:text-emerald-950 border border-[#d6eadf] hover:border-emerald-300'
+            : 'bg-white dark:bg-[#084228]/50 text-slate-700 dark:text-emerald-100 hover:bg-emerald-50/80 dark:hover:bg-[#0b4a2d] hover:text-emerald-950 dark:hover:text-white border border-[#d6eadf] dark:border-[#0d5635]/50 hover:border-emerald-300 dark:hover:border-[#11643d]'
         }`}
       >
         <span className="flex items-center min-w-0">
-          <span className={`shrink-0 ${isActive ? 'text-white' : 'text-slate-600'}`}>{icon}</span>
+          <span className={`shrink-0 ${isActive ? 'text-white' : 'text-slate-600 dark:text-emerald-300'}`}>{icon}</span>
           {!isCollapsed && <span className="ml-3 truncate">{label}</span>}
         </span>
         {!isCollapsed && badge}
@@ -115,7 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const sectionLabel = (text: string, isCollapsed: boolean) =>
     !isCollapsed ? (
-      <div className="px-1.5 py-1 text-[11px] font-black uppercase tracking-widest text-[#059669]">
+      <div className="px-1.5 py-1 text-[11px] font-black uppercase tracking-widest text-[#059669] dark:text-emerald-200/55">
         {text}
       </div>
     ) : null;
@@ -126,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="flex flex-col h-full overflow-hidden">
         {/* Brand header */}
         {isCollapsed ? (
-          <div className="flex flex-col items-center gap-2.5 py-3 px-2 bg-[#e4f3eb] border-b border-[#cde7d8] shrink-0">
+          <div className="flex flex-col items-center gap-2.5 py-3 px-2 bg-[#e4f3eb] dark:bg-[#052818] border-b border-[#cde7d8] dark:border-[#0d4f31] shrink-0">
             <img src={bafLogoSrc} alt="Bangladesh Air Force" className="h-9 w-auto" />
             {!isMobileDrawer && (
               <button
@@ -140,14 +140,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-between h-16 px-3.5 bg-[#e4f3eb] border-b border-[#cde7d8] shrink-0">
+          <div className="flex items-center justify-between h-16 px-3.5 bg-[#e4f3eb] dark:bg-[#052818] border-b border-[#cde7d8] dark:border-[#0d4f31] shrink-0">
             <div className="flex items-center space-x-2.5 min-w-0 overflow-hidden">
               <img src={bafLogoSrc} alt="Bangladesh Air Force" className="h-10 w-auto shrink-0" />
               <div className="leading-tight truncate">
-                <div className="font-black text-sm tracking-wide text-slate-900 truncate">
+                <div className="font-black text-sm tracking-wide text-slate-900 dark:text-white truncate">
                   {profile.messName}
                 </div>
-                <div className="text-[10px] font-bold text-[#059669] uppercase tracking-wider truncate">
+                <div className="text-[10px] font-bold text-[#059669] dark:text-amber-400 uppercase tracking-wider truncate">
                   {profile.base} · Block {profile.block}, Room {profile.room}
                 </div>
               </div>
@@ -185,7 +185,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
 
-          <div className={isCollapsed ? 'pt-2.5 border-t border-[#cde7d8]' : 'pt-2 border-t border-[#cde7d8]/80'}>
+          <div className={isCollapsed ? 'pt-2.5 border-t border-[#cde7d8] dark:border-[#0d4f31]/60' : 'pt-2 border-t border-[#cde7d8]/80 dark:border-[#0d4f31]/40'}>
             {sectionLabel('Members', isCollapsed)}
             <div className={isCollapsed ? 'space-y-1.5' : 'mt-1.5 space-y-1.5'}>
               {renderNavButton(
@@ -194,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 'Nominal Roll',
                 <span
                   className={`px-2 py-0.5 text-[10px] rounded-full font-black ${
-                    activeTab === 'nominal' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800'
+                    activeTab === 'nominal' ? 'bg-white/25 text-white' : 'bg-emerald-100 dark:bg-emerald-900/80 text-emerald-800 dark:text-emerald-200'
                   }`}
                 >
                   {memberCount}
@@ -204,12 +204,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
 
-          <div className={isCollapsed ? 'pt-2.5 border-t border-[#cde7d8]' : 'pt-2 border-t border-[#cde7d8]/80'}>
+          <div className={isCollapsed ? 'pt-2.5 border-t border-[#cde7d8] dark:border-[#0d4f31]/60' : 'pt-2 border-t border-[#cde7d8]/80 dark:border-[#0d4f31]/40'}>
             {sectionLabel('Mess Bill', isCollapsed)}
             <div className={isCollapsed ? 'space-y-1.5' : 'mt-1.5 space-y-1.5'}>
               {renderNavButton('fund', <Wallet className="w-4 h-4" />, 'Fund', undefined, isMobileDrawer)}
               {!isCollapsed && (
-                <p className="px-3 text-[10px] text-slate-500 -mt-0.5">Room &amp; Washroom Fund</p>
+                <p className="px-3 text-[10px] text-slate-500 dark:text-emerald-200/50 -mt-0.5">Room &amp; Washroom Fund</p>
               )}
               {renderNavButton(
                 'combined-bill',
@@ -232,18 +232,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Current user */}
         {currentUser && !isCollapsed && (
-          <div className="px-3 py-2 border-t border-[#cde7d8] bg-[#e4f3eb]/60 shrink-0">
-            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-[#d6eadf]">
+          <div className="px-3 py-2 border-t border-[#cde7d8] dark:border-[#0d4f31] bg-[#e4f3eb]/60 dark:bg-[#052818] shrink-0">
+            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-[#083822]/70 border border-[#d6eadf] dark:border-[#0d5635]/60">
               <div className="flex items-center space-x-2.5 truncate">
                 <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                   <User className="w-3.5 h-3.5" />
                 </div>
                 <div className="truncate leading-tight">
-                  <div className="text-xs font-bold text-slate-900 truncate">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
                     {currentUser.rank ? `${currentUser.rank} ` : ''}
                     {currentUser.name}
                   </div>
-                  <div className="text-[10px] font-mono text-slate-500 truncate">{currentUser.bdNo}</div>
+                  <div className="text-[10px] font-mono text-slate-500 dark:text-emerald-300/80 truncate">{currentUser.bdNo}</div>
                 </div>
               </div>
               <button
@@ -259,7 +259,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* Install + Settings */}
-        <div className={`${isCollapsed ? 'px-2 py-2.5 space-y-2' : 'px-3 py-2 space-y-2'} border-t border-[#cde7d8] bg-[#e4f3eb]/60 shrink-0`}>
+        <div className={`${isCollapsed ? 'px-2 py-2.5 space-y-2' : 'px-3 py-2 space-y-2'} border-t border-[#cde7d8] dark:border-[#0d4f31] bg-[#e4f3eb]/60 dark:bg-[#052818] shrink-0`}>
           {installable && (
             <button
               type="button"
@@ -268,10 +268,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
               className={`flex items-center ${
                 isCollapsed ? 'w-10 h-10 mx-auto justify-center p-0' : 'w-full justify-start px-3 py-2.5 space-x-2.5'
-              } rounded-xl bg-white border border-[#d6eadf] text-slate-700 hover:text-emerald-950 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold transition active:scale-[0.98] cursor-pointer`}
+              } rounded-xl bg-white dark:bg-[#083822]/70 border border-[#d6eadf] dark:border-[#0d5635]/60 text-slate-700 hover:text-emerald-950 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold transition active:scale-[0.98] cursor-pointer`}
               title="Install App"
             >
-              <Download className="w-4 h-4 text-slate-600 shrink-0" />
+              <Download className="w-4 h-4 text-slate-600 dark:text-emerald-300 shrink-0" />
               {!isCollapsed && <span>Install App</span>}
             </button>
           )}
@@ -283,17 +283,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }}
             className={`flex items-center ${
               isCollapsed ? 'w-10 h-10 mx-auto justify-center p-0' : 'w-full justify-start px-3 py-2.5 space-x-2.5'
-            } rounded-xl bg-white border border-[#d6eadf] text-slate-700 hover:text-emerald-950 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold transition active:scale-[0.98] cursor-pointer`}
+            } rounded-xl bg-white dark:bg-[#083822]/70 border border-[#d6eadf] dark:border-[#0d5635]/60 text-slate-700 hover:text-emerald-950 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-bold transition active:scale-[0.98] cursor-pointer`}
             title="Settings"
           >
-            <Settings className="w-4 h-4 text-slate-600 shrink-0" />
+            <Settings className="w-4 h-4 text-slate-600 dark:text-emerald-300 shrink-0" />
             {!isCollapsed && <span>Settings</span>}
           </button>
           {isCollapsed && (
             <button
               type="button"
               onClick={onLogout}
-              className="flex items-center w-10 h-10 mx-auto justify-center p-0 rounded-xl bg-white border border-[#d6eadf] text-slate-700 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer"
+              className="flex items-center w-10 h-10 mx-auto justify-center p-0 rounded-xl bg-white dark:bg-[#083822]/70 border border-[#d6eadf] dark:border-[#0d5635]/60 text-slate-700 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer"
               title="Logout"
             >
               <LogOut className="w-4 h-4" />
@@ -302,8 +302,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {!isCollapsed && (
-          <div className="px-3 py-2 bg-[#dff0e7] border-t border-[#cde7d8] shrink-0">
-            <div className="flex items-center justify-between text-[11px] text-slate-600">
+          <div className="px-3 py-2 bg-[#dff0e7] dark:bg-[#042013] border-t border-[#cde7d8] dark:border-[#093c24] shrink-0">
+            <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-emerald-300/60">
               <span className="font-semibold truncate">{profile.messName}</span>
               <span className="text-[10px] text-[#059669] font-mono font-bold">v2.0</span>
             </div>
@@ -317,7 +317,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 hidden lg:flex flex-col bg-[#ebf7f1] text-slate-800 border-r border-[#cde7d8] transition-[width] duration-300 select-none no-print ${
+        className={`fixed top-0 bottom-0 left-0 z-40 hidden lg:flex flex-col bg-[#ebf7f1] dark:bg-[#083822] text-slate-800 dark:text-white border-r border-[#cde7d8] dark:border-[#0d4f31] transition-[width] duration-300 select-none no-print ${
           collapsed ? 'w-[72px]' : 'w-64'
         }`}
       >
@@ -332,7 +332,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         />
       )}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-[60] flex flex-col w-72 max-w-[85vw] bg-[#ebf7f1] text-slate-800 border-r border-[#cde7d8] shadow-xl select-none lg:hidden no-print transition-transform duration-300 ${
+        className={`fixed top-0 bottom-0 left-0 z-[60] flex flex-col w-72 max-w-[85vw] bg-[#ebf7f1] dark:bg-[#083822] text-slate-800 dark:text-white border-r border-[#cde7d8] dark:border-[#0d4f31] shadow-xl select-none lg:hidden no-print transition-transform duration-300 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

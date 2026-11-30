@@ -29,16 +29,16 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         <div className={`p-2.5 rounded-xl ${isDestructive ? 'bg-red-500/10 text-red-400' : 'bg-amber-500/10 text-amber-400'} shrink-0`}>
           <AlertTriangle className="w-6 h-6" />
         </div>
-        <div className="text-sm text-slate-300 leading-relaxed">
+        <div className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           {message}
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-3 mt-2 border-t border-slate-800">
+      <div className="flex items-center justify-end gap-3 pt-3 mt-2 border-t border-slate-200 dark:border-slate-800">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition"
+          className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
         >
           {cancelLabel}
         </button>

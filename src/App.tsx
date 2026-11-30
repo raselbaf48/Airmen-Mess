@@ -50,6 +50,12 @@ const MainShell: React.FC = () => {
     (theme === 'system' &&
       !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches));
 
+  // Class-based dark mode (same mechanism as Office Management):
+  // the `dark` class on <html> drives every `dark:` variant in the app.
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', effectiveDark);
+  }, [effectiveDark]);
+
   const memberCount = useMemo(() => uniqueMembers(data).length, [data]);
   const dueCount = useMemo(() => {
     const month = activeMonthOf(data);
@@ -57,11 +63,7 @@ const MainShell: React.FC = () => {
   }, [data]);
 
   return (
-    <div
-      className={`min-h-screen transition-colors ${
-        effectiveDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'
-      }`}
-    >
+    <div className="min-h-screen transition-colors bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -79,7 +81,7 @@ const MainShell: React.FC = () => {
         <Header title={TAB_TITLES[activeTab]} onOpenMobileSidebar={() => setMobileOpen(true)} />
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto w-full max-w-6xl mx-auto">
           {activeTab === 'dashboard' && (
-            <DashboardView data={data} onChange={setData} onOpenBill={() => setActiveTab('combined-bill')} />
+            <DashboardView data={data} onChange={setData} onOpenBill={() => setActiveTab('combined-bill')} onOpenFund={() => setActiveTab('fund')} />
           )}
           {activeTab === 'parade-state' && <ParadeStateView data={data} onChange={setData} />}
           {activeTab === 'nominal' && <NominalRollView data={data} />}
