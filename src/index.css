@@ -35,15 +35,23 @@
   display: none;
 }
 
+/* Border technique: separate model + per-cell right/bottom borders.
+   border-collapse:collapse made the LAST row's bottom border vanish in
+   html-to-image exports (Combined Bill download). This renders the same
+   1px grid reliably everywhere. */
 .print-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-top: 1px solid #000;
+  border-left: 1px solid #000;
   font-size: 11px;
   color: #000;
 }
 .print-table th,
 .print-table td {
-  border: 1px solid #000;
+  border-right: 1px solid #000;
+  border-bottom: 1px solid #000;
   padding: 3px 5px;
   text-align: left;
   white-space: nowrap;

@@ -185,9 +185,12 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
           `<tr><td>${i + 1}</td><td>${m.bdNo}</td><td>${m.rank}</td><td>${m.name}</td><td>${m.trade}</td><td>${unitOf(m.bdNo, m.unit) || '-'}</td><td>${contactOf(m.bdNo, m.contact) || '-'}</td></tr>`
       )
       .join('');
-    return `<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12pt;width:100%">
-      <tr><td colspan="7" style="text-align:center;font-weight:bold;font-size:14pt">NOMINAL ROLL</td></tr>
-      <tr><td colspan="7" style="text-align:center;font-weight:bold">${profile.messName.toUpperCase()} · ${profile.base.toUpperCase()} · BLOCK -${profile.block}/${profile.room}</td></tr>
+    // Titles are borderless paragraphs ABOVE the table (user request:
+    // no outer border around the heading rows in downloads, and no
+    // "BAF BASE ZHR" line). The bordered table starts at the column row.
+    return `<p style="text-align:center;font-family:Arial,sans-serif;font-weight:bold;font-size:14pt;margin:0 0 2pt">NOMINAL ROLL</p>
+      <p style="text-align:center;font-family:Arial,sans-serif;font-weight:bold;font-size:12pt;margin:0 0 10pt">${profile.messName.toUpperCase()} · BLOCK -${profile.block}/${profile.room} · TOTAL : ${display.length}</p>
+      <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12pt;width:100%">
       <tr style="font-weight:bold;text-align:center"><td>Ser</td><td>BD No</td><td>Rank</td><td>Name</td><td>Trade</td><td>Sqn/Unit</td><td>Contact No</td></tr>
       ${rows}</table>`;
   };
@@ -429,10 +432,10 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
             <div className="max-w-[1123px] mx-auto mb-3">
               <PageSetupBar value={pageSetup} onChange={setPageSetup} defaultLabel="Default A4 Portrait" />
             </div>
-            <div className="flex justify-center">
+            <div className="flex justify-center" style={{ minWidth: `${pageDimsPx(pageSetup).w}px` }}>
             <div
-              className="bg-white text-black shadow-xl p-6 h-fit"
-              style={{ width: `${pageDimsPx(pageSetup).w}px`, maxWidth: '100%' }}
+              className="bg-white text-black shadow-xl p-6 h-fit flex-none"
+              style={{ width: `${pageDimsPx(pageSetup).w}px` }}
             >
               <div style={{ textAlign: 'center', fontFamily: 'Arial, sans-serif', fontSize: '12px' }}>
                 <div style={{ fontSize: '16px', fontWeight: 800, letterSpacing: '1px' }}>NOMINAL ROLL</div>

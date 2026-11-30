@@ -825,8 +825,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
             {exportMsg && (
               <p className="max-w-[1123px] mx-auto mb-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 rounded-lg px-3 py-2">{exportMsg}</p>
             )}
-            <div className="flex justify-center">
-              <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-x-auto h-fit">
+            <div className="flex justify-center" style={{ minWidth: `${pageDimsPx(pageSetup).w}px` }}>
+              <div className="bg-white rounded-xl shadow-md border border-slate-200 h-fit flex-none">
                 <div ref={previewRef} className="bg-white text-black p-5 sm:p-6" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', width: `${pageDimsPx(pageSetup).w}px`, maxWidth: 'none', margin: '0 auto' }}>
                   {renderSheet()}
                 </div>
