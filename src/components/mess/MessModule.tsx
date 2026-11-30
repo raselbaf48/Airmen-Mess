@@ -101,7 +101,7 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
     onChange(typeof updater === 'function' ? updater(data) : updater);
   };
   const [search, setSearch] = useState('');
-  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
   const previewRef = useRef<HTMLDivElement>(null);
@@ -206,7 +206,6 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
    * the clipboard so it can be pasted anywhere (chat, doc, etc.).
    */
   const handleExport = async (format: 'pdf' | 'jpg') => {
-    setExportMenuOpen(false);
     if (!activeMonth || !previewRef.current || exporting) return;
     setExporting(true);
     setExportMsg('');
@@ -251,19 +250,19 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
           <span>Month : {activeMonth.label}</span>
         </div>
         <div style={{ overflowX: 'auto' }}>
-          <table className="print-table">
+          <table className="print-table" style={{ tableLayout: 'auto', fontSize: '12px', fontFamily: 'Arial, sans-serif' }}>
             <thead>
               <tr>
-                <th>Ser</th>
-                <th>BD No</th>
-                <th>Rank</th>
-                <th>Name</th>
-                <th>Trade</th>
+                <th style={{ textAlign: 'center', fontWeight: 700 }}>Ser</th>
+                <th style={{ textAlign: 'center', fontWeight: 700 }}>BD No</th>
+                <th style={{ textAlign: 'center', fontWeight: 700 }}>Rank</th>
+                <th style={{ textAlign: 'center', fontWeight: 700 }}>Name</th>
+                <th style={{ textAlign: 'center', fontWeight: 700, whiteSpace: 'normal', wordBreak: 'break-word' }}>Trade</th>
                 {activeMonth.heads.map((h) => (
-                  <th key={h} style={{ textAlign: 'right' }}>{h}</th>
+                  <th key={h} style={{ textAlign: 'center', fontWeight: 700, whiteSpace: 'normal', wordBreak: 'break-word' }}>{h}</th>
                 ))}
-                <th style={{ textAlign: 'right' }}>Total</th>
-                <th>Remarks</th>
+                <th style={{ textAlign: 'center', fontWeight: 700, whiteSpace: 'normal', wordBreak: 'break-word' }}>Total</th>
+                <th style={{ textAlign: 'center', fontWeight: 700, whiteSpace: 'normal', wordBreak: 'break-word' }}>Remarks</th>
               </tr>
             </thead>
             <tbody>
@@ -271,15 +270,15 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
                 <tr key={mem.id}>
                   <td style={{ textAlign: 'center' }}>{idx + 1}</td>
                   <td style={{ textAlign: 'center' }}>{mem.bdNo}</td>
-                  <td>{mem.rank}</td>
-                  <td>{mem.name}</td>
-                  <td>{mem.trade}</td>
+                  <td style={{ textAlign: 'center' }}>{mem.rank}</td>
+                  <td style={{ textAlign: 'center' }}>{mem.name}</td>
+                  <td style={{ textAlign: 'center' }}>{mem.trade}</td>
                   {activeMonth.heads.map((h) => (
-                    <td key={h} style={{ textAlign: 'right' }}>
+                    <td key={h} style={{ textAlign: 'center' }}>
                       {fmtNum(Number(mem.charges[h]) || 0)}
                     </td>
                   ))}
-                  <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                  <td style={{ textAlign: 'center', fontWeight: 700 }}>
                     {fmtNum(memberTotal(mem, activeMonth.heads))}
                   </td>
                   <td style={{ textAlign: 'center' }}>{mem.remarks}</td>
@@ -288,11 +287,11 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
               <tr style={{ fontWeight: 700 }}>
                 <td colSpan={5} style={{ textAlign: 'right' }}>Total</td>
                 {activeMonth.heads.map((h) => (
-                  <td key={h} style={{ textAlign: 'right' }}>
+                  <td key={h} style={{ textAlign: 'center' }}>
                     {fmtNum(columnTotals.perHead[h] || 0)}
                   </td>
                 ))}
-                <td style={{ textAlign: 'right' }}>{fmtNum(columnTotals.grand)}</td>
+                <td style={{ textAlign: 'center' }}>{fmtNum(columnTotals.grand)}</td>
                 <td />
               </tr>
             </tbody>
@@ -651,34 +650,13 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
           >
             <ListPlus className="w-3.5 h-3.5" /> Edit Heads
           </button>
-          <div className="relative">
-            <button
-              onClick={() => setExportMenuOpen((o) => !o)}
-              disabled={!activeMonth || exporting}
-              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition disabled:opacity-40 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" /> {exporting ? 'Exporting…' : 'Export'}
-            </button>
-            {exportMenuOpen && (
-              <div className="absolute right-0 mt-1.5 z-30 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 overflow-hidden">
-                <button
-                  onClick={() => handleExport('pdf')}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition cursor-pointer"
-                >
-                  <FileText className="w-4 h-4 text-red-500" /> Export as PDF
-                </button>
-                <button
-                  onClick={() => handleExport('jpg')}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition cursor-pointer"
-                >
-                  <ImageIcon className="w-4 h-4 text-sky-500" /> Export as JPG
-                </button>
-                <p className="px-3.5 py-1.5 text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-700 mt-1">
-                  Download হবে + ছবি copy হয়ে থাকবে — যেকোনো জায়গায় paste করা যাবে
-                </p>
-              </div>
-            )}
-          </div>
+          <button
+            onClick={() => { setExportMsg(''); setPreviewOpen(true); }}
+            disabled={!activeMonth}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Export
+          </button>
           <button
             onClick={() => setIsDeleteMonthOpen(true)}
             disabled={!activeMonth}
@@ -808,20 +786,51 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
       </div>
 
       {/* ------------------------------------------------------------------ */}
-      {/* Print Preview — visible below the bill table; Export renders this */}
-      {activeMonth && (
-        <div className="no-print space-y-2">
-          <PageSetupBar value={pageSetup} onChange={setPageSetup} defaultLabel="Default A4 Landscape" />
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">Print Preview</h3>
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{activeMonth.label} • Export থেকে PDF/JPG download হবে</span>
+      {/* Export Preview modal — opens when Export is clicked */}
+      {previewOpen && activeMonth && (
+        <div className="fixed inset-0 z-[80] flex flex-col bg-slate-100 dark:bg-slate-950 no-print">
+          <div className="flex-none bg-slate-900 border-b border-slate-700 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-2xl z-10">
+            <div className="flex items-center space-x-3 text-white">
+              <button onClick={() => setPreviewOpen(false)} className="p-2 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0">
+                <X className="w-5 h-5" />
+              </button>
+              <div>
+                <h1 className="text-xs sm:text-sm font-black tracking-widest leading-tight">COMBINED BILL — {activeMonth.label.toUpperCase()}</h1>
+                <p className="text-[10px] text-slate-400 font-mono">Preview দেখে PDF / JPG download করুন — ছবি copy-ও হয়ে থাকবে</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <button
+                onClick={() => handleExport('pdf')}
+                disabled={exporting}
+                className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs transition-colors cursor-pointer border border-slate-700 disabled:opacity-50"
+              >
+                <FileText className="w-4 h-4 text-red-400" />
+                <span>{exporting ? 'Exporting…' : 'Export PDF'}</span>
+              </button>
+              <button
+                onClick={() => handleExport('jpg')}
+                disabled={exporting}
+                className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs transition-colors cursor-pointer border border-slate-700 disabled:opacity-50"
+              >
+                <ImageIcon className="w-4 h-4 text-sky-400" />
+                <span>{exporting ? 'Exporting…' : 'Export JPG'}</span>
+              </button>
+            </div>
           </div>
-          {exportMsg && (
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 rounded-lg px-3 py-2">{exportMsg}</p>
-          )}
-          <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-x-auto">
-            <div ref={previewRef} className="bg-white text-black p-5 sm:p-6" style={{ fontFamily: 'Arial, sans-serif', width: `${pageDimsPx(pageSetup).w}px`, maxWidth: 'none', margin: '0 auto' }}>
-              {renderSheet()}
+          <div className="flex-1 overflow-auto bg-slate-200/60 dark:bg-slate-900 p-3 sm:p-6">
+            <div className="max-w-[1123px] mx-auto mb-3">
+              <PageSetupBar value={pageSetup} onChange={setPageSetup} defaultLabel="Default A4 Landscape" />
+            </div>
+            {exportMsg && (
+              <p className="max-w-[1123px] mx-auto mb-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 rounded-lg px-3 py-2">{exportMsg}</p>
+            )}
+            <div className="flex justify-center">
+              <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-x-auto h-fit">
+                <div ref={previewRef} className="bg-white text-black p-5 sm:p-6" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px', width: `${pageDimsPx(pageSetup).w}px`, maxWidth: 'none', margin: '0 auto' }}>
+                  {renderSheet()}
+                </div>
+              </div>
             </div>
           </div>
         </div>

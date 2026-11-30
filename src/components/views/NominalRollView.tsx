@@ -9,14 +9,15 @@
  */
 
 import React, { useMemo, useRef, useState } from 'react';
-import { Search, Printer, Users, Phone, UserPlus, X, Download, FileSpreadsheet } from 'lucide-react';
-import type { MessData } from '../../types';
+import { Search, Printer, Users, Phone, UserPlus, X, Download, FileSpreadsheet, Trash2 } from 'lucide-react';
+import type { MessData, MessMember } from '../../types';
 import { activeMonthOf, uniqueMembers } from '../../utils/messStats';
 import { PageSetupBar } from '../common/PageSetupBar';
 import { PageSetupConfig, pageDimsPx } from '../../utils/pageSetup';
 import { loadProfile } from '../../services/profile';
 import { loadUsers } from '../../utils/userStore';
 import { Modal } from '../common/Modal';
+import { ConfirmModal } from '../common/ConfirmModal';
 
 interface NominalRollViewProps {
   data: MessData;
@@ -58,6 +59,50 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
   const [addError, setAddError] = useState('');
   const [form, setForm] = useState({ bdNo: '', rank: 'LAC', name: '', trade: 'Eng Fitt', unit: '', contact: '' });
   const tableWrapRef = useRef<HTMLDivElement>(null);
+
+  // Edit / Remove member (row click) — particulars update in every month;
+  // remove deletes the member from every month's roster.
+  const [editBd, setEditBd] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({ rank: 'LAC', name: '', trade: '', unit: '', contact: '' });
+  const [removeOpen, setRemoveOpen] = useState(false);
+
+  const openEdit = (mem: MessMember) => {
+    setEditBd(mem.bdNo);
+    setEditForm({
+      rank: mem.rank,
+      name: mem.name,
+      trade: mem.trade,
+      unit: unitOf(mem.bdNo, mem.unit),
+      contact: contactOf(mem.bdNo, mem.contact),
+    });
+  };
+
+  const handleEditSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editBd || !editForm.name.trim()) return;
+    onChange({
+      ...data,
+      months: data.months.map((mo) => ({
+        ...mo,
+        members: mo.members.map((mem) =>
+          mem.bdNo === editBd
+            ? { ...mem, rank: editForm.rank, name: editForm.name.trim(), trade: editForm.trade, unit: editForm.unit.trim(), contact: editForm.contact.trim() }
+            : mem
+        ),
+      })),
+    });
+    setEditBd(null);
+  };
+
+  const handleRemoveMember = () => {
+    if (!editBd) return;
+    onChange({
+      ...data,
+      months: data.months.map((mo) => ({ ...mo, members: mo.members.filter((mem) => mem.bdNo !== editBd) })),
+    });
+    setRemoveOpen(false);
+    setEditBd(null);
+  };
 
   const members = useMemo(() => uniqueMembers(data), [data]);
   const activeMonth = activeMonthOf(data);
@@ -164,7 +209,7 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
   const labelCls = 'block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1';
 
   const sheetTable = (forExport: boolean) => (
-    <table className={forExport ? 'w-full text-center border-collapse' : 'print-table'} style={forExport ? { fontFamily: 'Arial, sans-serif' } : undefined}>
+    <table className={forExport ? 'w-full text-center border-collapse' : 'print-table'} style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px' }}>
       <thead>
         <tr>
           <th>Ser</th><th>BD No</th><th>Rank</th><th>Name</th><th>Trade</th><th>Sqn/Unit</th><th>Contact No</th>
@@ -278,7 +323,7 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
                   const contact = contactOf(mem.bdNo, mem.contact);
                   const unit = unitOf(mem.bdNo, mem.unit);
                   return (
-                    <tr key={mem.bdNo} className="hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors even:bg-slate-50 odd:bg-white dark:even:bg-slate-800/20 dark:odd:bg-slate-900">
+                    <tr key={mem.bdNo} onClick={() => openEdit(mem)} title="Click করে Edit / Remove" className="cursor-pointer hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition-colors even:bg-slate-50 odd:bg-white dark:even:bg-slate-800/20 dark:odd:bg-slate-900">
                       <td className="py-3 px-4 font-mono font-bold text-slate-400 text-center">{String(idx + 1).padStart(2, '0')}</td>
                       <td className="py-3 px-4 font-mono font-black text-slate-900 dark:text-slate-100">{mem.bdNo}</td>
                       <td className="py-3 px-4 text-slate-700 dark:text-slate-200 font-semibold whitespace-nowrap">{mem.rank}</td>
@@ -290,7 +335,7 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
                           <>
                             <div
                               className="inline-flex items-center space-x-1 cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors py-1"
-                              onClick={() => setActiveContact(activeContact === mem.bdNo ? null : mem.bdNo)}
+                              onClick={(e) => { e.stopPropagation(); setActiveContact(activeContact === mem.bdNo ? null : mem.bdNo); }}
                             >
                               <Phone className="w-3 h-3 text-slate-400 shrink-0" />
                               <span>{contact}</span>
@@ -389,8 +434,8 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
               className="bg-white text-black shadow-xl p-6 h-fit"
               style={{ width: `${pageDimsPx(pageSetup).w}px`, maxWidth: '100%' }}
             >
-              <div style={{ textAlign: 'center', fontFamily: 'Arial, sans-serif' }}>
-                <div style={{ fontSize: '20px', fontWeight: 800, letterSpacing: '1px' }}>NOMINAL ROLL</div>
+              <div style={{ textAlign: 'center', fontFamily: 'Arial, sans-serif', fontSize: '12px' }}>
+                <div style={{ fontSize: '16px', fontWeight: 800, letterSpacing: '1px' }}>NOMINAL ROLL</div>
                 <div style={{ fontSize: '13px', fontWeight: 600 }}>{profile.messName.toUpperCase()} · {profile.base.toUpperCase()}</div>
                 <div style={{ fontSize: '13px' }}>Block -{profile.block}/{profile.room} · Total : {display.length}</div>
               </div>
@@ -402,6 +447,78 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
           </div>
         </div>
       )}
+
+
+      {/* Edit / Remove Member modal — opened by clicking a row */}
+      <Modal isOpen={editBd !== null} onClose={() => setEditBd(null)} title="Edit Member" subtitle={`BD No ${editBd ?? ''} — বদল সব মাসের roster-এ लागू হবে`} maxWidth="md">
+        <form onSubmit={handleEditSave} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>BD No</label>
+              <input disabled value={editBd ?? ''} className={`${inputCls} font-mono opacity-60`} />
+            </div>
+            <div>
+              <label className={labelCls}>Rank</label>
+              <select value={editForm.rank} onChange={(e) => setEditForm({ ...editForm, rank: e.target.value })} className={inputCls}>
+                {RANKS.map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Name</label>
+            <input required value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Full name" className={inputCls} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Trade</label>
+              <select value={editForm.trade} onChange={(e) => setEditForm({ ...editForm, trade: e.target.value })} className={inputCls}>
+                {TRADES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+                {editForm.trade && !TRADES.includes(editForm.trade as any) && (
+                  <option value={editForm.trade}>{editForm.trade}</option>
+                )}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Sqn/Unit</label>
+              <input value={editForm.unit} onChange={(e) => setEditForm({ ...editForm, unit: e.target.value })} placeholder="e.g. 155 UASU" className={inputCls} />
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Contact No</label>
+            <input inputMode="tel" value={editForm.contact} onChange={(e) => setEditForm({ ...editForm, contact: e.target.value })} placeholder="e.g. 01700000000" className={`${inputCls} font-mono`} />
+          </div>
+          <div className="flex items-center justify-between gap-3 pt-3 mt-2 border-t border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setRemoveOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-red-600 hover:bg-red-500 text-white rounded-lg transition active:scale-95 cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" /> Remove
+            </button>
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={() => setEditBd(null)} className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-2 text-sm font-semibold bg-teal-500 hover:bg-teal-400 text-white rounded-lg transition active:scale-95 cursor-pointer">
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmModal
+        isOpen={removeOpen}
+        onClose={() => setRemoveOpen(false)}
+        onConfirm={handleRemoveMember}
+        title="Remove Member"
+        message={`BD No ${editBd ?? ''} — এই member সব মাসের roster থেকে মুছে যাবে। তার আগের মাসের বিলের হিসাবও আর থাকবে না। নিশ্চিত?`}
+        confirmLabel="Remove"
+      />
 
       {/* Add Member modal */}
       <Modal isOpen={addOpen} onClose={() => setAddOpen(false)} title="Add Member" subtitle={`Adds to ${activeMonth?.label ?? '—'} roster (Nominal Roll)`} maxWidth="md">
