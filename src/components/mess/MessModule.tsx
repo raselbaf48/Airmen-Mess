@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Users,
   Receipt,
@@ -8,7 +8,9 @@ import {
   Search,
   Edit2,
   Trash2,
-  Printer,
+  Download,
+  FileText,
+  Image as ImageIcon,
   ListPlus,
   CalendarPlus,
   X,
@@ -96,6 +98,10 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
     onChange(typeof updater === 'function' ? updater(data) : updater);
   };
   const [search, setSearch] = useState('');
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportMsg, setExportMsg] = useState('');
+  const previewRef = useRef<HTMLDivElement>(null);
   const [remarksFilter, setRemarksFilter] = useState<RemarksFilter>('all');
 
   // Member modal state
@@ -106,6 +112,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
   const [nameInput, setNameInput] = useState('');
   const [tradeInput, setTradeInput] = useState(TRADES[1]);
   const [customTradeInput, setCustomTradeInput] = useState('');
+  const [unitInput, setUnitInput] = useState('');
+  const [contactInput, setContactInput] = useState('');
   const [customTrades, setCustomTrades] = useState<string[]>(() => loadCustomTrades());
   const [chargeInputs, setChargeInputs] = useState<Record<string, string>>({});
   const [remarksSelect, setRemarksSelect] = useState('Due');
@@ -188,6 +196,161 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
     return { perHead, grand: Object.values(perHead).reduce((a, b) => a + b, 0) };
   }, [activeMonth]);
 
+  /**
+   * Export the bill sheet (Print Preview below) as PDF or JPG.
+   * The chosen format downloads, and the sheet image is also copied to
+   * the clipboard so it can be pasted anywhere (chat, doc, etc.).
+   */
+  const handleExport = async (format: 'pdf' | 'jpg') => {
+    setExportMenuOpen(false);
+    if (!activeMonth || !previewRef.current || exporting) return;
+    setExporting(true);
+    setExportMsg('');
+    try {
+      const html2canvas = (await import('html2canvas')).default;
+      const canvas = await html2canvas(previewRef.current, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+      });
+      const baseName = `Mess-Bill-${activeMonth.label.replace(/[^a-z0-9]+/gi, '-')}`;
+
+      // Copy the sheet image to the clipboard (paste anywhere)
+      let copied = false;
+      try {
+        const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (pngBlob && navigator.clipboard && 'ClipboardItem' in window) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+          copied = true;
+        }
+      } catch {
+        copied = false;
+      }
+
+      if (format === 'jpg') {
+        const jpgBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+        if (jpgBlob) {
+          const url = URL.createObjectURL(jpgBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${baseName}.jpg`;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
+      } else {
+        const { jsPDF } = await import('jspdf');
+        const pdf = new jsPDF({
+          orientation: canvas.width >= canvas.height ? 'l' : 'p',
+          unit: 'px',
+          format: [canvas.width / 2, canvas.height / 2],
+          hotfix: 'px_scaling',
+        } as any);
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, canvas.width / 2, canvas.height / 2);
+        pdf.save(`${baseName}.pdf`);
+      }
+      setExportMsg(
+        copied
+          ? `${format.toUpperCase()} download হয়েছে — আর ছবিটা copy হয়ে আছে, যেকোনো জায়গায় paste (Ctrl+V) করলেই পাবেন।`
+          : `${format.toUpperCase()} download হয়েছে। (এই browser-এ clipboard copy হয়নি)`
+      );
+    } catch {
+      setExportMsg('Export হয়নি — আবার চেষ্টা করুন।');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  /** The formal bill sheet — used by both the hidden print sheet and the on-screen Print Preview. */
+  const renderSheet = () => {
+    if (!activeMonth) return null;
+    return (
+      <>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '20px', fontWeight: 800, letterSpacing: '1px' }}>
+            AIRMEN&apos;S MESS
+          </div>
+          <div style={{ fontSize: '13px', fontWeight: 600 }}>BAF BASE ZHR</div>
+          <div style={{ fontSize: '13px' }}>Mess Bill &amp; Boy Bill</div>
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: '12px',
+            fontWeight: 600,
+            margin: '10px 0 6px',
+          }}
+        >
+          <span>Block No : 182</span>
+          <span>Room No : 05</span>
+          <span>Month : {activeMonth.label}</span>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>Ser</th>
+                <th>BD No</th>
+                <th>Rank</th>
+                <th>Name</th>
+                <th>Trade</th>
+                {activeMonth.heads.map((h) => (
+                  <th key={h} style={{ textAlign: 'right' }}>{h}</th>
+                ))}
+                <th style={{ textAlign: 'right' }}>Total</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {activeMonth.members.map((mem, idx) => (
+                <tr key={mem.id}>
+                  <td style={{ textAlign: 'center' }}>{idx + 1}</td>
+                  <td style={{ textAlign: 'center' }}>{mem.bdNo}</td>
+                  <td>{mem.rank}</td>
+                  <td>{mem.name}</td>
+                  <td>{mem.trade}</td>
+                  {activeMonth.heads.map((h) => (
+                    <td key={h} style={{ textAlign: 'right' }}>
+                      {fmtNum(Number(mem.charges[h]) || 0)}
+                    </td>
+                  ))}
+                  <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                    {fmtNum(memberTotal(mem, activeMonth.heads))}
+                  </td>
+                  <td style={{ textAlign: 'center' }}>{mem.remarks}</td>
+                </tr>
+              ))}
+              <tr style={{ fontWeight: 700 }}>
+                <td colSpan={5} style={{ textAlign: 'right' }}>Total</td>
+                {activeMonth.heads.map((h) => (
+                  <td key={h} style={{ textAlign: 'right' }}>
+                    {fmtNum(columnTotals.perHead[h] || 0)}
+                  </td>
+                ))}
+                <td style={{ textAlign: 'right' }}>{fmtNum(columnTotals.grand)}</td>
+                <td />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style={{ marginTop: '56px', textAlign: 'right' }}>
+          <div
+            style={{
+              display: 'inline-block',
+              borderTop: '1px solid #000',
+              paddingTop: '4px',
+              minWidth: '160px',
+              textAlign: 'center',
+              fontSize: '12px',
+            }}
+          >
+            Signature
+          </div>
+        </div>
+      </>
+    );
+  };
+
   const displayMembers = useMemo(() => {
     if (!activeMonth) return [];
     const q = search.trim().toLowerCase();
@@ -213,6 +376,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
     setNameInput('');
     setTradeInput(TRADES[1]);
     setCustomTradeInput('');
+    setUnitInput('');
+    setContactInput('');
     const charges: Record<string, string> = {};
     activeMonth.heads.forEach((h) => {
       charges[h] = '';
@@ -230,6 +395,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
     setBdNoInput(member.bdNo);
     setRankInput(member.rank || RANKS[5]);
     setNameInput(member.name);
+    setUnitInput(member.unit ?? '');
+    setContactInput(member.contact ?? '');
     if (TRADES.includes(member.trade) || customTrades.includes(member.trade)) {
       setTradeInput(member.trade);
       setCustomTradeInput('');
@@ -303,7 +470,7 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
         ...m,
         members: m.members.map((mem) =>
           mem.id === editingMember.id
-            ? { ...mem, bdNo, rank: rankInput, name, trade, charges, remarks }
+            ? { ...mem, bdNo, rank: rankInput, name, trade, charges, remarks, unit: unitInput.trim() || undefined, contact: contactInput.trim() || undefined }
             : mem
         ),
       }));
@@ -315,6 +482,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
         name,
         trade,
         charges,
+        unit: unitInput.trim() || undefined,
+        contact: contactInput.trim() || undefined,
         remarks,
       };
       updateActiveMonth((m) => ({ ...m, members: [...m.members, member] }));
@@ -454,7 +623,7 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
               setRows(rows.map((r, j) => (j === i ? { ...r, name: e.target.value } : r)))
             }
             placeholder="Charge head name"
-            className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60"
+            className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60"
           />
           <button
             type="button"
@@ -477,8 +646,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
   );
 
   const inputCls =
-    'w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60';
-  const labelCls = 'block text-xs font-semibold text-slate-500 dark:text-slate-500 dark:text-slate-400 mb-1';
+    'w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60';
+  const labelCls = 'block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1';
 
   // -------------------------------------------------------------------------
   // Render
@@ -511,80 +680,6 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
           </div>
         </div>
 
-        {/* Overview cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
-          <div
-            onClick={() => setRemarksFilter('all')}
-            className={`p-3 md:p-3.5 rounded-xl border cursor-pointer transition ${
-              remarksFilter === 'all'
-                ? 'bg-slate-100 dark:bg-slate-800 border-teal-500/50'
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] md:text-xs text-slate-500 dark:text-slate-400">Total Members</span>
-              <Users className="w-3.5 h-3.5 text-teal-400" />
-            </div>
-            <div className="text-xl md:text-3xl font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5">
-              {stats.members}
-            </div>
-            <span className="text-[9px] md:text-[10px] text-slate-500">
-              {activeMonth ? activeMonth.label : 'No month selected'}
-            </span>
-          </div>
-
-          <div className="p-3 md:p-3.5 rounded-xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] md:text-xs text-slate-500 dark:text-slate-400">Total Bill</span>
-              <Receipt className="w-3.5 h-3.5 text-sky-400" />
-            </div>
-            <div className="text-xl md:text-3xl font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5">
-              {formatTaka(stats.totalBill)}
-            </div>
-            <span className="text-[9px] md:text-[10px] text-slate-500">All members combined</span>
-          </div>
-
-          <div
-            onClick={() => setRemarksFilter('paid')}
-            className={`p-3 md:p-3.5 rounded-xl border cursor-pointer transition ${
-              remarksFilter === 'paid'
-                ? 'bg-slate-100 dark:bg-slate-800 border-emerald-500/50'
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] md:text-xs text-emerald-400 font-semibold">Collected</span>
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            </div>
-            <div className="text-xl md:text-3xl font-extrabold font-mono text-emerald-300 mt-0.5">
-              {formatTaka(stats.collected)}
-            </div>
-            <span className="text-[9px] md:text-[10px] text-emerald-400/80">
-              {stats.paidCount} member{stats.paidCount === 1 ? '' : 's'} paid
-            </span>
-          </div>
-
-          <div
-            onClick={() => setRemarksFilter('due')}
-            className={`p-3 md:p-3.5 rounded-xl border cursor-pointer transition ${
-              remarksFilter === 'due'
-                ? 'bg-slate-100 dark:bg-slate-800 border-red-500/50'
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] md:text-xs text-red-400 font-semibold">Due</span>
-              <AlertCircle className="w-3.5 h-3.5 text-red-400" />
-            </div>
-            <div className="text-xl md:text-3xl font-extrabold font-mono text-red-300 mt-0.5">
-              {formatTaka(stats.due)}
-            </div>
-            <span className="text-[9px] md:text-[10px] text-red-400/80">
-              {stats.dueCount} member{stats.dueCount === 1 ? '' : 's'} with due
-            </span>
-          </div>
-        </div>
-
         {/* Toolbar */}
         <div className="flex items-center gap-2 flex-wrap">
           <div className="relative flex-1 min-w-[180px]">
@@ -603,13 +698,34 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
           >
             <ListPlus className="w-3.5 h-3.5" /> Edit Heads
           </button>
-          <button
-            onClick={() => window.print()}
-            disabled={!activeMonth}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700/60 rounded-lg transition disabled:opacity-40"
-          >
-            <Printer className="w-3.5 h-3.5" /> Print
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setExportMenuOpen((o) => !o)}
+              disabled={!activeMonth || exporting}
+              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition disabled:opacity-40 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" /> {exporting ? 'Exporting…' : 'Export'}
+            </button>
+            {exportMenuOpen && (
+              <div className="absolute right-0 mt-1.5 z-30 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 overflow-hidden">
+                <button
+                  onClick={() => handleExport('pdf')}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 text-red-500" /> Export as PDF
+                </button>
+                <button
+                  onClick={() => handleExport('jpg')}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition cursor-pointer"
+                >
+                  <ImageIcon className="w-4 h-4 text-sky-500" /> Export as JPG
+                </button>
+                <p className="px-3.5 py-1.5 text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-700 mt-1">
+                  Download হবে + ছবি copy হয়ে থাকবে — যেকোনো জায়গায় paste করা যাবে
+                </p>
+              </div>
+            )}
+          </div>
           <button
             onClick={() => setIsDeleteMonthOpen(true)}
             disabled={!activeMonth}
@@ -739,92 +855,27 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
       </div>
 
       {/* ------------------------------------------------------------------ */}
-      {/* Print sheet — only visible when printing */}
-      {/* ------------------------------------------------------------------ */}
+      {/* Print Preview — visible below the bill table; Export renders this */}
       {activeMonth && (
-        <div className="print-sheet">
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '20px', fontWeight: 800, letterSpacing: '1px' }}>
-              AIRMEN&apos;S MESS
-            </div>
-            <div style={{ fontSize: '13px', fontWeight: 600 }}>BAF BASE ZHR</div>
-            <div style={{ fontSize: '13px' }}>Mess Bill &amp; Boy Bill</div>
+        <div className="no-print space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">Print Preview</h3>
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{activeMonth.label} • Export থেকে PDF/JPG download হবে</span>
           </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: '12px',
-              fontWeight: 600,
-              margin: '10px 0 6px',
-            }}
-          >
-            <span>Block No : 182</span>
-            <span>Room No : 05</span>
-            <span>Month : {activeMonth.label}</span>
-          </div>
-          <table className="print-table">
-            <thead>
-              <tr>
-                <th>Ser</th>
-                <th>BD No</th>
-                <th>Rank</th>
-                <th>Name</th>
-                <th>Trade</th>
-                {activeMonth.heads.map((h) => (
-                  <th key={h} style={{ textAlign: 'right' }}>{h}</th>
-                ))}
-                <th style={{ textAlign: 'right' }}>Total</th>
-                <th>Remarks</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeMonth.members.map((mem, idx) => (
-                <tr key={mem.id}>
-                  <td style={{ textAlign: 'center' }}>{idx + 1}</td>
-                  <td style={{ textAlign: 'center' }}>{mem.bdNo}</td>
-                  <td>{mem.rank}</td>
-                  <td>{mem.name}</td>
-                  <td>{mem.trade}</td>
-                  {activeMonth.heads.map((h) => (
-                    <td key={h} style={{ textAlign: 'right' }}>
-                      {fmtNum(Number(mem.charges[h]) || 0)}
-                    </td>
-                  ))}
-                  <td style={{ textAlign: 'right', fontWeight: 700 }}>
-                    {fmtNum(memberTotal(mem, activeMonth.heads))}
-                  </td>
-                  <td style={{ textAlign: 'center' }}>{mem.remarks}</td>
-                </tr>
-              ))}
-              <tr style={{ fontWeight: 700 }}>
-                <td colSpan={5} style={{ textAlign: 'right' }}>Total</td>
-                {activeMonth.heads.map((h) => (
-                  <td key={h} style={{ textAlign: 'right' }}>
-                    {fmtNum(columnTotals.perHead[h] || 0)}
-                  </td>
-                ))}
-                <td style={{ textAlign: 'right' }}>{fmtNum(columnTotals.grand)}</td>
-                <td />
-              </tr>
-            </tbody>
-          </table>
-          <div style={{ marginTop: '56px', textAlign: 'right' }}>
-            <div
-              style={{
-                display: 'inline-block',
-                borderTop: '1px solid #000',
-                paddingTop: '4px',
-                minWidth: '160px',
-                textAlign: 'center',
-                fontSize: '12px',
-              }}
-            >
-              Signature
+          {exportMsg && (
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 rounded-lg px-3 py-2">{exportMsg}</p>
+          )}
+          <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+            <div ref={previewRef} className="bg-white text-black p-5 sm:p-6" style={{ fontFamily: 'Arial, sans-serif' }}>
+              {renderSheet()}
             </div>
           </div>
         </div>
       )}
+
+      {/* Print sheet — only visible when printing */}
+      {/* ------------------------------------------------------------------ */}
+      {activeMonth && <div className="print-sheet">{renderSheet()}</div>}
 
       {/* ------------------------------------------------------------------ */}
       {/* Member modal */}
@@ -895,6 +946,28 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
                 className={`${inputCls} mt-2`}
               />
             )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Sqn/Unit</label>
+              <input
+                value={unitInput}
+                onChange={(e) => setUnitInput(e.target.value)}
+                placeholder="e.g. 155 UASU"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Contact No</label>
+              <input
+                value={contactInput}
+                onChange={(e) => setContactInput(e.target.value)}
+                inputMode="tel"
+                placeholder="e.g. 01700000000"
+                className={inputCls}
+              />
+            </div>
           </div>
 
           {activeMonth && activeMonth.heads.length > 0 && (

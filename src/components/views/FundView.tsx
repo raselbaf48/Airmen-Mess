@@ -96,8 +96,8 @@ export const FundView: React.FC = () => {
   };
 
   const inputCls =
-    'w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60';
-  const labelCls = 'block text-xs font-semibold text-slate-500 dark:text-slate-500 dark:text-slate-400 mb-1';
+    'w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500/60';
+  const labelCls = 'block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1';
   const cardCls = 'p-3 md:p-3.5 rounded-xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800';
 
   return (

@@ -1,15 +1,25 @@
 /**
  * Parade State — modelled on Office Management's ParadeStateFormattedView:
- * the official BAF sheet rendered on screen (underlined document header,
- * summary matrix with vertical column headers, disposal name lists in
- * columns of 15, and Prepared / Checked / Authorized signature blocks —
- * the middle one truly centered), with an editable Signatures config.
+ * the official BAF sheet rendered on screen. Header is exactly
+ * "PARADE STATE : AIRMEN" / "BLOCK -182/05" with the Date in the right
+ * corner (no month line). Below: the summary matrix with vertical
+ * column headers (disposal columns appear dynamically), the On Parade
+ * and per-disposal name lists in columns of 15, and the Prepared /
+ * Checked / Authorized signature blocks (middle truly centered).
+ * "Add Disposal" opens a Night-Count-State-style panel: every member's
+ * particulars with a disposal list beside each member.
  */
 
 import React, { useMemo, useState } from 'react';
-import { Printer, PenLine, X } from 'lucide-react';
+import { Printer, PenLine, X, UserPlus, Search } from 'lucide-react';
 import type { MessData, MessMember } from '../../types';
-import { activeMonthOf, monthStats } from '../../utils/messStats';
+import {
+  activeMonthOf,
+  disposalGroups,
+  disposalOf,
+  DISPOSAL_OPTIONS,
+  monthStats,
+} from '../../utils/messStats';
 import { loadProfile } from '../../services/profile';
 import {
   loadSignatures,
@@ -42,6 +52,8 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
   const [editingSig, setEditingSig] = useState<SigRole | null>(null);
   const [sigName, setSigName] = useState('');
   const [sigRank, setSigRank] = useState('');
+  const [disposalOpen, setDisposalOpen] = useState(false);
+  const [disposalSearch, setDisposalSearch] = useState('');
 
   const stats = useMemo(
     () =>
@@ -51,14 +63,12 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
     [activeMonth]
   );
 
+  const groups = useMemo(() => (activeMonth ? disposalGroups(activeMonth) : new Map<string, MessMember[]>()), [activeMonth]);
   const presentList: MessMember[] = useMemo(
-    () => (activeMonth ? activeMonth.members.filter((m) => m.remarks.trim().toLowerCase() !== 'tdy') : []),
+    () => (activeMonth ? activeMonth.members.filter((m) => !disposalOf(m)) : []),
     [activeMonth]
   );
-  const tdyList: MessMember[] = useMemo(
-    () => (activeMonth ? activeMonth.members.filter((m) => m.remarks.trim().toLowerCase() === 'tdy') : []),
-    [activeMonth]
-  );
+  const outCount = stats.members - stats.presentCount;
 
   const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -79,13 +89,36 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
     setEditingSig(null);
   };
 
-  const matrixCols: Array<{ label: React.ReactNode; value: number | string }> = [
+  const handleSetDisposal = (memberId: string, value: string) => {
+    if (!activeMonth) return;
+    onChange({
+      ...data,
+      months: data.months.map((m) =>
+        m.id === activeMonth.id
+          ? {
+              ...m,
+              members: m.members.map((mem) =>
+                mem.id === memberId ? { ...mem, disposal: value === '' ? 'Present' : value } : mem
+              ),
+            }
+          : m
+      ),
+    });
+  };
+
+  // Matrix columns: fixed strength columns + one column per other disposal
+  const otherDisposals = Array.from(groups.keys()).filter((d) => d !== 'TDY');
+  const matrixCols: Array<{ label: string; value: number | string }> = [
     { label: 'Total Str', value: stats.members },
     { label: 'Det/Tdy', value: stats.tdyCount > 0 ? stats.tdyCount : '-' },
     { label: 'Eff Str', value: stats.presentCount },
+    ...otherDisposals.map((d) => ({
+      label: d,
+      value: groups.get(d)?.length ?? '-',
+    })),
     { label: 'Paid', value: stats.paidCount > 0 ? stats.paidCount : '-' },
     { label: 'Due', value: stats.dueCount > 0 ? stats.dueCount : '-' },
-    { label: 'Total Out Parade', value: stats.tdyCount },
+    { label: 'Total Out Parade', value: outCount },
     { label: 'On Parade', value: stats.presentCount },
     { label: 'Rmk', value: '-' },
   ];
@@ -127,13 +160,10 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
         type="button"
         onClick={() => openSigEditor(role)}
         title={`Click to edit ${SIG_LABELS[role]} signature`}
-        className={`${alignCls} no-print-bg cursor-pointer group`}
+        className={`${alignCls} cursor-pointer`}
         style={{ minWidth: '170px' }}
       >
-        <div
-          className="h-10 flex items-end justify-center italic text-black"
-          style={{ fontFamily: 'cursive', fontSize: '13pt' }}
-        >
+        <div className="h-10 flex items-end justify-center italic text-black" style={{ fontFamily: 'cursive', fontSize: '13pt' }}>
           {sig.name || ''}
         </div>
         <div className="border-t border-black pt-1">
@@ -153,25 +183,29 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
     'w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/60';
   const labelCls = 'block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1';
 
+  const disposalRows = useMemo(() => {
+    if (!activeMonth) return [];
+    const q = disposalSearch.trim().toLowerCase();
+    return activeMonth.members.filter(
+      (m) => !q || m.name.toLowerCase().includes(q) || m.bdNo.includes(q) || m.trade.toLowerCase().includes(q)
+    );
+  }, [activeMonth, disposalSearch]);
+
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
+      {/* Toolbar — no month selector here (month is chosen on Dashboard / Combined Bill) */}
       <div className="no-print flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap flex-1">
-          {data.months.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => onChange({ ...data, activeMonthId: m.id })}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 cursor-pointer ${
-                activeMonth && m.id === activeMonth.id
-                  ? 'bg-[#2f9be8] text-white shadow-lg shadow-sky-500/25'
-                  : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700/60 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+          {activeMonth?.label ?? 'No month'}
+        </span>
+        <div className="flex-1" />
+        <button
+          onClick={() => { setDisposalSearch(''); setDisposalOpen(true); }}
+          disabled={!activeMonth}
+          className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs transition disabled:opacity-40 cursor-pointer"
+        >
+          <UserPlus className="w-3.5 h-3.5" /> Add Disposal
+        </button>
         <button
           onClick={() => openSigEditor('preparedBy')}
           className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700/60 rounded-lg transition cursor-pointer"
@@ -192,16 +226,18 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
         <div className="parade-doc bg-white rounded-xl shadow-md border border-slate-200 p-5 sm:p-7 overflow-x-auto">
           <div style={{ fontFamily: 'Arial, sans-serif', minWidth: '640px' }}>
             {/* Document header */}
-            <div className="relative mb-1 text-center" style={{ fontSize: '12pt' }}>
-              <h1 className="font-bold tracking-wide text-black underline inline-block uppercase" style={{ fontSize: '12pt' }}>
-                Parade State : Airmen
-              </h1>
-              <br />
-              <h2 className="font-bold tracking-wide text-black mt-0.5 underline inline-block uppercase" style={{ fontSize: '12pt' }}>
-                {profile.messName} — Block {profile.block}, Room {profile.room}
-              </h2>
+            <div className="relative mb-1" style={{ fontSize: '12pt' }}>
+              <div className="text-center">
+                <h1 className="font-bold tracking-wide text-black underline inline-block uppercase" style={{ fontSize: '12pt' }}>
+                  Parade State : Airmen
+                </h1>
+                <br />
+                <h2 className="font-bold tracking-wide text-black mt-0.5 underline inline-block uppercase" style={{ fontSize: '12pt' }}>
+                  Block -{profile.block}/{profile.room}
+                </h2>
+              </div>
               <div className="text-right font-normal pr-1 mt-0.5 text-black" style={{ fontSize: '12pt' }}>
-                Date: {today} · Month: {activeMonth.label}
+                Date: {today}
               </div>
             </div>
 
@@ -236,7 +272,9 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
             {/* Disposal lists */}
             <div className="mt-3 flex flex-wrap items-start gap-10" style={{ fontFamily: 'Arial, sans-serif' }}>
               {renderNameList('On Parade', presentList)}
-              {renderNameList('TDY', tdyList)}
+              {Array.from(groups.entries()).map(([name, list]) => (
+                <React.Fragment key={name}>{renderNameList(name, list)}</React.Fragment>
+              ))}
             </div>
 
             {/* Signature blocks — 3-column grid, middle truly centered */}
@@ -253,8 +291,98 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
         </div>
       )}
       <p className="no-print text-[11px] text-slate-500 dark:text-slate-400">
-        Signature block-এ click করলে ওই signature-এর নাম ও rank বদলানো যায় (Office Management-এর মতোই)।
+        মাস বদলাতে Dashboard বা Combined Bill থেকে মাস select করুন। Signature block-এ click করলে নাম ও rank বদলানো যায়।
       </p>
+
+      {/* Add Disposal panel — particulars with a disposal list beside each member */}
+      {disposalOpen && activeMonth && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 no-print">
+          <div className="bg-white dark:bg-slate-900 w-full max-w-3xl max-h-[88vh] rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Add Disposal</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {activeMonth.label} • {activeMonth.members.length} members — প্রতিটি member-এর পাশে disposal বেছে দিন, সাথে সাথে Parade State-এ যোগ হয়ে যাবে
+                </p>
+              </div>
+              <button onClick={() => setDisposalOpen(false)} className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer" title="Close">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="relative">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={disposalSearch}
+                  onChange={(e) => setDisposalSearch(e.target.value)}
+                  placeholder="Search Name, BD No, Trade..."
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-500 font-medium"
+                />
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              <table className="w-full text-center border-collapse min-w-[620px]">
+                <thead>
+                  <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 text-[11px] font-black uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                    <th className="py-3 px-4 w-12">Ser</th>
+                    <th className="py-3 px-4">BD No</th>
+                    <th className="py-3 px-4">Rank</th>
+                    <th className="py-3 px-4">Name</th>
+                    <th className="py-3 px-4">Trade</th>
+                    <th className="py-3 px-4">Disposal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                  {disposalRows.map((mem, idx) => {
+                    const current = disposalOf(mem);
+                    return (
+                      <tr key={mem.id} className="hover:bg-emerald-50 dark:hover:bg-emerald-900/30 even:bg-slate-50 dark:even:bg-slate-800/20">
+                        <td className="py-2.5 px-4 font-mono font-bold text-slate-400">{String(idx + 1).padStart(2, '0')}</td>
+                        <td className="py-2.5 px-4 font-mono font-black text-slate-900 dark:text-slate-100">{mem.bdNo}</td>
+                        <td className="py-2.5 px-4 text-slate-700 dark:text-slate-200 font-semibold whitespace-nowrap">{mem.rank}</td>
+                        <td className="py-2.5 px-4 font-black text-slate-900 dark:text-slate-100">{mem.name}</td>
+                        <td className="py-2.5 px-4 text-slate-600 dark:text-slate-300 font-medium">{mem.trade}</td>
+                        <td className="py-2.5 px-4">
+                          <select
+                            value={current}
+                            onChange={(e) => handleSetDisposal(mem.id, e.target.value)}
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold outline-none cursor-pointer ${
+                              current
+                                ? 'bg-cyan-50 dark:bg-cyan-950/60 border-cyan-300 dark:border-cyan-800 text-cyan-800 dark:text-cyan-200'
+                                : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100'
+                            }`}
+                          >
+                            <option value="">Present</option>
+                            {DISPOSAL_OPTIONS.map((d) => (
+                              <option key={d} value={d}>{d}</option>
+                            ))}
+                            {current && !(DISPOSAL_OPTIONS as readonly string[]).includes(current) && (
+                              <option value={current}>{current}</option>
+                            )}
+                          </select>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {disposalRows.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-slate-500">No members found.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                Out on disposal: {outCount} • On Parade: {stats.presentCount}
+              </span>
+              <button onClick={() => setDisposalOpen(false)} className="px-4 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition cursor-pointer">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Signature editor modal */}
       {editingSig && (
@@ -276,9 +404,7 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
                     key={role}
                     onClick={() => openSigEditor(role)}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
-                      editingSig === role
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      editingSig === role ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {SIG_LABELS[role]}
@@ -294,16 +420,10 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
                 <input value={sigRank} onChange={(e) => setSigRank(e.target.value)} placeholder="e.g. LAC" className={inputCls} />
               </div>
               <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-                <button
-                  onClick={() => setEditingSig(null)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer"
-                >
+                <button onClick={() => setEditingSig(null)} className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition cursor-pointer">
                   Cancel
                 </button>
-                <button
-                  onClick={handleSaveSig}
-                  className="px-4 py-2 text-sm font-semibold bg-teal-500 hover:bg-teal-400 text-white rounded-lg transition active:scale-95 cursor-pointer"
-                >
+                <button onClick={handleSaveSig} className="px-4 py-2 text-sm font-semibold bg-teal-500 hover:bg-teal-400 text-white rounded-lg transition active:scale-95 cursor-pointer">
                   Save Signature
                 </button>
               </div>

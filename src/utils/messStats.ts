@@ -16,6 +16,44 @@ export interface MonthStats {
   presentCount: number;
 }
 
+/** Disposal options offered in Parade State → Add Disposal. */
+export const DISPOSAL_OPTIONS = [
+  'TDY',
+  'Dett',
+  'Leave',
+  'Sick Report',
+  'CMH',
+  'Duty',
+  'Course',
+  'Other',
+] as const;
+
+/**
+ * A member's parade disposal for the month: the explicit `disposal`
+ * field wins; legacy rows fall back to remarks "Tdy". Empty = present.
+ */
+export function disposalOf(member: MessMember): string {
+  const explicit = (member.disposal ?? '').trim();
+  // "Present" is the explicit sentinel for "no disposal" — it also
+  // overrides the legacy remarks-Tdy fallback.
+  if (explicit === 'Present') return '';
+  if (explicit) return explicit;
+  return member.remarks.trim().toLowerCase() === 'tdy' ? 'TDY' : '';
+}
+
+/** Members grouped by disposal name (only disposals that occur). */
+export function disposalGroups(month: MessMonth): Map<string, MessMember[]> {
+  const groups = new Map<string, MessMember[]>();
+  month.members.forEach((mem) => {
+    const d = disposalOf(mem);
+    if (!d) return;
+    const list = groups.get(d) ?? [];
+    list.push(mem);
+    groups.set(d, list);
+  });
+  return groups;
+}
+
 export function monthStats(month: MessMonth): MonthStats {
   let totalBill = 0;
   let collected = 0;
@@ -23,6 +61,7 @@ export function monthStats(month: MessMonth): MonthStats {
   let dueCount = 0;
   let paidCount = 0;
   let tdyCount = 0;
+  let outCount = 0;
   month.members.forEach((mem) => {
     const total = memberTotal(mem, month.heads);
     totalBill += total;
@@ -34,7 +73,9 @@ export function monthStats(month: MessMonth): MonthStats {
       due += total;
       dueCount++;
     }
-    if (remarks === 'tdy') tdyCount++;
+    const disposal = disposalOf(mem);
+    if (disposal) outCount++;
+    if (disposal === 'TDY') tdyCount++;
   });
   return {
     members: month.members.length,
@@ -44,7 +85,7 @@ export function monthStats(month: MessMonth): MonthStats {
     dueCount,
     paidCount,
     tdyCount,
-    presentCount: month.members.length - tdyCount,
+    presentCount: month.members.length - outCount,
   };
 }
 

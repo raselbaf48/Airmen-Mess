@@ -17,6 +17,16 @@ export interface MessMember {
   charges: Record<string, number>;
   /** e.g. "Paid", "Due", "Tdy", or free text. */
   remarks: string;
+  /** Squadron / Unit (Nominal Roll particulars). */
+  unit?: string;
+  /** Contact number (Nominal Roll; click opens Call / WhatsApp). */
+  contact?: string;
+  /**
+   * Parade disposal for this month (e.g. "TDY", "Leave", "Sick Report").
+   * Empty/undefined = present on parade. Set from Parade State → Add Disposal.
+   * Legacy rows without this field fall back to remarks "Tdy".
+   */
+  disposal?: string;
 }
 
 export interface MessMonth {

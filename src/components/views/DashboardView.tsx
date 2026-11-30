@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import type { MessData, MessMember } from '../../types';
 import { memberTotal } from '../../types';
-import { activeMonthOf, monthStats } from '../../utils/messStats';
+import { activeMonthOf, disposalOf, monthStats } from '../../utils/messStats';
 import { formatTaka } from '../../utils/format';
 import { loadProfile } from '../../services/profile';
 
@@ -61,9 +61,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ data, onChange, on
       case 'TOTAL':
         return activeMonth.members;
       case 'PRESENT':
-        return activeMonth.members.filter((m) => m.remarks.trim().toLowerCase() !== 'tdy');
+        return activeMonth.members.filter((m) => !disposalOf(m));
       case 'TDY':
-        return activeMonth.members.filter((m) => m.remarks.trim().toLowerCase() === 'tdy');
+        return activeMonth.members.filter((m) => disposalOf(m) === 'TDY');
       case 'PAID':
         return activeMonth.members.filter((m) => m.remarks.trim().toLowerCase() === 'paid');
       case 'DUE':

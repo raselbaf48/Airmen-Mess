@@ -84,7 +84,7 @@ const MainShell: React.FC = () => {
             <DashboardView data={data} onChange={setData} onOpenBill={() => setActiveTab('combined-bill')} onOpenFund={() => setActiveTab('fund')} />
           )}
           {activeTab === 'parade-state' && <ParadeStateView data={data} onChange={setData} />}
-          {activeTab === 'nominal' && <NominalRollView data={data} />}
+          {activeTab === 'nominal' && <NominalRollView data={data} onChange={setData} />}
           {activeTab === 'fund' && <FundView />}
           {activeTab === 'combined-bill' && <MessModule data={data} onChange={setData} />}
         </main>
