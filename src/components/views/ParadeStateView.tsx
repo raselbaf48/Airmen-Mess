@@ -10,8 +10,8 @@
  * particulars with a disposal list beside each member.
  */
 
-import React, { useMemo, useState } from 'react';
-import { Printer, PenLine, X, UserPlus, Search } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { PenLine, X, UserPlus, Search, Download, FileText, Image as ImageIcon } from 'lucide-react';
 import type { MessData, MessMember } from '../../types';
 import {
   activeMonthOf,
@@ -21,6 +21,7 @@ import {
   monthStats,
 } from '../../utils/messStats';
 import { loadProfile } from '../../services/profile';
+import { exportElementAs, exportResultMessage } from '../../utils/exportSheet';
 import {
   loadSignatures,
   saveSignatures,
@@ -53,6 +54,25 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
   const [sigName, setSigName] = useState('');
   const [sigRank, setSigRank] = useState('');
   const [disposalOpen, setDisposalOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportMsg, setExportMsg] = useState('');
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  const handleExport = async (format: 'pdf' | 'jpg') => {
+    setExportMenuOpen(false);
+    if (!sheetRef.current || exporting) return;
+    setExporting(true);
+    setExportMsg('');
+    try {
+      const result = await exportElementAs(sheetRef.current, format, 'Parade-State');
+      setExportMsg(exportResultMessage(format, result));
+    } catch {
+      setExportMsg(exportResultMessage(format, null));
+    } finally {
+      setExporting(false);
+    }
+  };
   const [disposalSearch, setDisposalSearch] = useState('');
 
   const stats = useMemo(
@@ -212,18 +232,43 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
         >
           <PenLine className="w-3.5 h-3.5" /> Signatures
         </button>
-        <button
-          onClick={() => window.print()}
-          disabled={!activeMonth}
-          className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition disabled:opacity-40 cursor-pointer"
-        >
-          <Printer className="w-3.5 h-3.5" /> Print
-        </button>
+        <div className="relative">
+          <button
+            onClick={() => setExportMenuOpen((o) => !o)}
+            disabled={!activeMonth || exporting}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> {exporting ? 'Exporting…' : 'Export'}
+          </button>
+          {exportMenuOpen && (
+            <div className="absolute right-0 mt-1.5 z-30 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 overflow-hidden">
+              <button
+                onClick={() => handleExport('pdf')}
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition cursor-pointer"
+              >
+                <FileText className="w-4 h-4 text-red-500" /> Export as PDF
+              </button>
+              <button
+                onClick={() => handleExport('jpg')}
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition cursor-pointer"
+              >
+                <ImageIcon className="w-4 h-4 text-sky-500" /> Export as JPG
+              </button>
+              <p className="px-3.5 py-1.5 text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-700 mt-1">
+                Download হবে + ছবি copy হয়ে থাকবে — যেকোনো জায়গায় paste করা যাবে
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Official sheet (visible on screen, printed as-is) */}
+      {exportMsg && (
+        <p className="no-print text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 rounded-lg px-3 py-2">{exportMsg}</p>
+      )}
+
+      {/* Official sheet (visible on screen) */}
       {activeMonth ? (
-        <div className="parade-doc bg-white rounded-xl shadow-md border border-slate-200 p-5 sm:p-7 overflow-x-auto">
+        <div ref={sheetRef} className="parade-doc bg-white rounded-xl shadow-md border border-slate-200 p-5 sm:p-7 overflow-x-auto">
           <div style={{ fontFamily: 'Arial, sans-serif', minWidth: '640px' }}>
             {/* Document header */}
             <div className="relative mb-1" style={{ fontSize: '12pt' }}>

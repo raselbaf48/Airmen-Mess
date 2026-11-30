@@ -18,6 +18,7 @@ import {
 import type { MessData, MessMember, MessMonth } from '../../types';
 import { memberTotal } from '../../types';
 import { formatTaka, generateUUID } from '../../utils/format';
+import { exportElementAs, exportResultMessage } from '../../utils/exportSheet';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
 
@@ -207,54 +208,14 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
     setExporting(true);
     setExportMsg('');
     try {
-      const html2canvas = (await import('html2canvas')).default;
-      const canvas = await html2canvas(previewRef.current, {
-        scale: 2,
-        backgroundColor: '#ffffff',
-        useCORS: true,
-      });
-      const baseName = `Mess-Bill-${activeMonth.label.replace(/[^a-z0-9]+/gi, '-')}`;
-
-      // Copy the sheet image to the clipboard (paste anywhere)
-      let copied = false;
-      try {
-        const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-        if (pngBlob && navigator.clipboard && 'ClipboardItem' in window) {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
-          copied = true;
-        }
-      } catch {
-        copied = false;
-      }
-
-      if (format === 'jpg') {
-        const jpgBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-        if (jpgBlob) {
-          const url = URL.createObjectURL(jpgBlob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${baseName}.jpg`;
-          a.click();
-          URL.revokeObjectURL(url);
-        }
-      } else {
-        const { jsPDF } = await import('jspdf');
-        const pdf = new jsPDF({
-          orientation: canvas.width >= canvas.height ? 'l' : 'p',
-          unit: 'px',
-          format: [canvas.width / 2, canvas.height / 2],
-          hotfix: 'px_scaling',
-        } as any);
-        pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, canvas.width / 2, canvas.height / 2);
-        pdf.save(`${baseName}.pdf`);
-      }
-      setExportMsg(
-        copied
-          ? `${format.toUpperCase()} download হয়েছে — আর ছবিটা copy হয়ে আছে, যেকোনো জায়গায় paste (Ctrl+V) করলেই পাবেন।`
-          : `${format.toUpperCase()} download হয়েছে। (এই browser-এ clipboard copy হয়নি)`
+      const result = await exportElementAs(
+        previewRef.current,
+        format,
+        `Mess-Bill-${activeMonth.label.replace(/[^a-z0-9]+/gi, '-')}`
       );
+      setExportMsg(exportResultMessage(format, result));
     } catch {
-      setExportMsg('Export হয়নি — আবার চেষ্টা করুন।');
+      setExportMsg(exportResultMessage(format, null));
     } finally {
       setExporting(false);
     }
@@ -655,29 +616,17 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
   return (
     <div className="space-y-4">
       <div className="no-print space-y-4">
-        {/* Month selector */}
+        {/* Month label only — months are switched from the Dashboard (user request) */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap flex-1">
-            {data.months.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => selectMonth(m.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition active:scale-95 ${
-                  activeMonth && m.id === activeMonth.id
-                    ? 'bg-[#2f9be8] text-white shadow-lg shadow-sky-500/25'
-                    : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700/60 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-            <button
-              onClick={openAddMonthModal}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 transition active:scale-95"
-            >
-              <CalendarPlus className="w-3.5 h-3.5" /> Add Month
-            </button>
-          </div>
+          <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+            {activeMonth?.label ?? 'No month'}
+          </span>
+          <button
+            onClick={openAddMonthModal}
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-teal-600 dark:text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 transition active:scale-95 cursor-pointer"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" /> Add Month
+          </button>
         </div>
 
         {/* Toolbar */}
