@@ -19,6 +19,8 @@ import type { MessData, MessMember, MessMonth } from '../../types';
 import { memberTotal } from '../../types';
 import { formatTaka, generateUUID } from '../../utils/format';
 import { exportElementAs, exportResultMessage } from '../../utils/exportSheet';
+import { PageSetupBar } from '../common/PageSetupBar';
+import { PageSetupConfig, pageDimsPx } from '../../utils/pageSetup';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
 
@@ -103,6 +105,7 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
   const [exporting, setExporting] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
   const previewRef = useRef<HTMLDivElement>(null);
+  const [pageSetup, setPageSetup] = useState<PageSetupConfig>({ paperSize: 'a4', orientation: 'landscape' });
   const [remarksFilter, setRemarksFilter] = useState<RemarksFilter>('all');
 
   // Member modal state
@@ -211,7 +214,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
       const result = await exportElementAs(
         previewRef.current,
         format,
-        `Mess-Bill-${activeMonth.label.replace(/[^a-z0-9]+/gi, '-')}`
+        `Mess-Bill-${activeMonth.label.replace(/[^a-z0-9]+/gi, '-')}`,
+        pageDimsPx(pageSetup)
       );
       setExportMsg(exportResultMessage(format, result));
     } catch {
@@ -807,6 +811,7 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
       {/* Print Preview — visible below the bill table; Export renders this */}
       {activeMonth && (
         <div className="no-print space-y-2">
+          <PageSetupBar value={pageSetup} onChange={setPageSetup} defaultLabel="Default A4 Landscape" />
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider">Print Preview</h3>
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{activeMonth.label} • Export থেকে PDF/JPG download হবে</span>
@@ -814,8 +819,8 @@ export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
           {exportMsg && (
             <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 rounded-lg px-3 py-2">{exportMsg}</p>
           )}
-          <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
-            <div ref={previewRef} className="bg-white text-black p-5 sm:p-6" style={{ fontFamily: 'Arial, sans-serif' }}>
+          <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-x-auto">
+            <div ref={previewRef} className="bg-white text-black p-5 sm:p-6" style={{ fontFamily: 'Arial, sans-serif', width: `${pageDimsPx(pageSetup).w}px`, maxWidth: 'none', margin: '0 auto' }}>
               {renderSheet()}
             </div>
           </div>

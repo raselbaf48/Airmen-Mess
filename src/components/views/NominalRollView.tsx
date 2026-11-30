@@ -12,6 +12,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Search, Printer, Users, Phone, UserPlus, X, Download, FileSpreadsheet } from 'lucide-react';
 import type { MessData } from '../../types';
 import { activeMonthOf, uniqueMembers } from '../../utils/messStats';
+import { PageSetupBar } from '../common/PageSetupBar';
+import { PageSetupConfig, pageDimsPx } from '../../utils/pageSetup';
 import { loadProfile } from '../../services/profile';
 import { loadUsers } from '../../utils/userStore';
 import { Modal } from '../common/Modal';
@@ -49,7 +51,7 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
   const [rankFilter, setRankFilter] = useState('All');
   const [activeContact, setActiveContact] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
-  const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
+  const [pageSetup, setPageSetup] = useState<PageSetupConfig>({ paperSize: 'a4', orientation: 'portrait' });
 
   // Add Member state
   const [addOpen, setAddOpen] = useState(false);
@@ -361,22 +363,6 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <div className="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700">
-                <button
-                  type="button"
-                  onClick={() => setOrientation('portrait')}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${orientation === 'portrait' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-300 hover:text-white'}`}
-                >
-                  Portrait
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOrientation('landscape')}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${orientation === 'landscape' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-300 hover:text-white'}`}
-                >
-                  Landscape
-                </button>
-              </div>
               <button onClick={handleExportDoc} className="flex items-center justify-center space-x-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs transition-colors cursor-pointer border border-slate-700">
                 <Download className="w-4 h-4" />
                 <span>Export Doc</span>
@@ -394,10 +380,14 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
               </button>
             </div>
           </div>
-          <div className="flex-1 overflow-auto bg-slate-200/60 dark:bg-slate-900 p-3 sm:p-6 flex justify-center">
+          <div className="flex-1 overflow-auto bg-slate-200/60 dark:bg-slate-900 p-3 sm:p-6">
+            <div className="max-w-[1123px] mx-auto mb-3">
+              <PageSetupBar value={pageSetup} onChange={setPageSetup} defaultLabel="Default A4 Portrait" />
+            </div>
+            <div className="flex justify-center">
             <div
-              className="bg-white text-black shadow-xl p-6 h-fit w-full"
-              style={{ maxWidth: orientation === 'landscape' ? '1050px' : '760px' }}
+              className="bg-white text-black shadow-xl p-6 h-fit"
+              style={{ width: `${pageDimsPx(pageSetup).w}px`, maxWidth: '100%' }}
             >
               <div style={{ textAlign: 'center', fontFamily: 'Arial, sans-serif' }}>
                 <div style={{ fontSize: '20px', fontWeight: 800, letterSpacing: '1px' }}>NOMINAL ROLL</div>
@@ -407,6 +397,7 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
               <div className="[&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-black [&_th]:px-2 [&_th]:py-1 [&_td]:border [&_td]:border-black [&_td]:px-2 [&_td]:py-1 [&_td]:text-left" style={{ marginTop: '10px' }}>
                 {sheetTable(true)}
               </div>
+            </div>
             </div>
           </div>
         </div>

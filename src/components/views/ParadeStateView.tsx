@@ -22,6 +22,8 @@ import {
 } from '../../utils/messStats';
 import { loadProfile } from '../../services/profile';
 import { exportElementAs, exportResultMessage } from '../../utils/exportSheet';
+import { PageSetupBar } from '../common/PageSetupBar';
+import { PageSetupConfig, pageDimsPx } from '../../utils/pageSetup';
 import {
   loadSignatures,
   saveSignatures,
@@ -58,6 +60,7 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
   const [exporting, setExporting] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
   const sheetRef = useRef<HTMLDivElement>(null);
+  const [pageSetup, setPageSetup] = useState<PageSetupConfig>({ paperSize: 'a4', orientation: 'landscape' });
 
   const handleExport = async (format: 'pdf' | 'jpg') => {
     setExportMenuOpen(false);
@@ -65,7 +68,7 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
     setExporting(true);
     setExportMsg('');
     try {
-      const result = await exportElementAs(sheetRef.current, format, 'Parade-State');
+      const result = await exportElementAs(sheetRef.current, format, 'Parade-State', pageDimsPx(pageSetup));
       setExportMsg(exportResultMessage(format, result));
     } catch {
       setExportMsg(exportResultMessage(format, null));
@@ -126,21 +129,42 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
     });
   };
 
-  // Matrix columns: fixed strength columns + one column per other disposal
-  const otherDisposals = Array.from(groups.keys()).filter((d) => d !== 'TDY');
+  // Matrix columns — same-to-same Night Count State's heading row:
+  // Sqn/Unit | Total Str | Det/Tdy | Eff Str | standard disposal columns
+  // (in Night Count's order) | custom disposals | Total Out Parade |
+  // On Parade | Remarks. Paid/Due are not part of that heading row.
+  const detTdyCount = (groups.get('TDY')?.length ?? 0) + (groups.get('Dett')?.length ?? 0);
+  const effStr = stats.members - detTdyCount;
+  const onParadeCount = presentList.length;
+  const totalOutParade = effStr - onParadeCount;
+  const STANDARD_COLS: Array<{ label: string; disposals: string[] }> = [
+    { label: 'Leave', disposals: ['Leave'] },
+    { label: 'Course', disposals: ['Course'] },
+    { label: 'AWOL/Detention', disposals: ['AWOL/Detention'] },
+    { label: 'Sick report', disposals: ['Sick Report'] },
+    { label: 'ED/EX PPGF', disposals: ['ED/EX PPGF'] },
+    { label: 'CMH/ BNS/ BSH', disposals: ['CMH'] },
+    { label: 'U/C, U/Board', disposals: ['U/C U/Board'] },
+    { label: 'Office Duty', disposals: ['Office Duty', 'Duty'] },
+    { label: 'Aft/Ni flg/Ni Duty', disposals: ['Aft/Ni Duty'] },
+    { label: 'GD/TF/Airfield Duty', disposals: ['GD/TF/Airfield Duty'] },
+    { label: 'Driving', disposals: ['Driving'] },
+  ];
+  const coveredDisposals = new Set(['TDY', 'Dett', ...STANDARD_COLS.flatMap((c) => c.disposals)]);
+  const customDisposals = Array.from(groups.keys()).filter((d) => !coveredDisposals.has(d));
+  const countOf = (names: string[]) => names.reduce((sum, n) => sum + (groups.get(n)?.length ?? 0), 0);
   const matrixCols: Array<{ label: string; value: number | string }> = [
     { label: 'Total Str', value: stats.members },
-    { label: 'Det/Tdy', value: stats.tdyCount > 0 ? stats.tdyCount : '-' },
-    { label: 'Eff Str', value: stats.presentCount },
-    ...otherDisposals.map((d) => ({
-      label: d,
-      value: groups.get(d)?.length ?? '-',
-    })),
-    { label: 'Paid', value: stats.paidCount > 0 ? stats.paidCount : '-' },
-    { label: 'Due', value: stats.dueCount > 0 ? stats.dueCount : '-' },
-    { label: 'Total Out Parade', value: outCount },
-    { label: 'On Parade', value: stats.presentCount },
-    { label: 'Rmk', value: '-' },
+    { label: 'Det/Tdy', value: detTdyCount > 0 ? detTdyCount : '-' },
+    { label: 'Eff Str', value: effStr },
+    ...STANDARD_COLS.map((c) => {
+      const n = countOf(c.disposals);
+      return { label: c.label, value: n > 0 ? n : '-' };
+    }),
+    ...customDisposals.map((d) => ({ label: d, value: groups.get(d)?.length ?? '-' })),
+    { label: 'Total Out Parade', value: totalOutParade },
+    { label: 'On Parade', value: onParadeCount },
+    { label: 'Remarks', value: '-' },
   ];
 
   const renderNameList = (title: string, list: MessMember[]) => (
@@ -266,10 +290,13 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
         <p className="no-print text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 rounded-lg px-3 py-2">{exportMsg}</p>
       )}
 
+      {/* Page Setup bar — above the preview, like Office Management */}
+      <PageSetupBar value={pageSetup} onChange={setPageSetup} defaultLabel="Default A4 Landscape" />
+
       {/* Official sheet (visible on screen) */}
       {activeMonth ? (
         <div ref={sheetRef} className="parade-doc bg-white rounded-xl shadow-md border border-slate-200 p-5 sm:p-7 overflow-x-auto">
-          <div style={{ fontFamily: 'Arial, sans-serif', minWidth: '640px' }}>
+          <div style={{ fontFamily: 'Arial, sans-serif', width: `${pageDimsPx(pageSetup).w}px`, maxWidth: 'none', margin: '0 auto' }}>
             {/* Document header */}
             <div className="relative mb-1" style={{ fontSize: '12pt' }}>
               <div className="text-center">
@@ -291,11 +318,20 @@ export const ParadeStateView: React.FC<ParadeStateViewProps> = ({ data, onChange
               <table className="w-full text-center align-middle border-collapse border border-black text-black" style={{ fontSize: '12pt' }}>
                 <thead>
                   <tr className="text-black font-bold border-b border-black">
-                    <th className="border border-black p-1 align-middle text-center min-w-[110px] font-bold">Unit / Room</th>
+                    <th className="border border-black px-3 py-2 align-middle text-center font-bold whitespace-nowrap">
+                      <div className="flex items-center justify-center text-center">Sqn/Unit</div>
+                    </th>
                     {matrixCols.map((col, i) => (
-                      <th key={i} className="border border-black p-0.5 align-middle text-center">
-                        <div className="w-full h-32 flex items-center justify-center text-center leading-tight whitespace-nowrap" style={verticalHeaderStyle}>
-                          {col.label}
+                      <th
+                        key={i}
+                        className={`border border-black align-middle text-center whitespace-nowrap ${
+                          col.label === 'Remarks' ? 'px-1 w-px h-36' : 'px-1.5 h-36'
+                        }`}
+                      >
+                        <div className="flex items-center justify-center h-full w-full">
+                          <div className="text-black font-bold leading-tight" style={verticalHeaderStyle}>
+                            {col.label}
+                          </div>
                         </div>
                       </th>
                     ))}

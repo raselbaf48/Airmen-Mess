@@ -20,10 +20,17 @@ function downloadUrl(url: string, filename: string) {
   a.click();
 }
 
+export interface ExportPageSetup {
+  /** Page width/height in px (orientation already applied). */
+  w: number;
+  h: number;
+}
+
 export async function exportElementAs(
   element: HTMLElement,
   format: 'pdf' | 'jpg',
-  baseName: string
+  baseName: string,
+  page?: ExportPageSetup
 ): Promise<ExportResult> {
   const { toCanvas } = await import('html-to-image');
   const canvas = await toCanvas(element, {
@@ -55,15 +62,21 @@ export async function exportElementAs(
     }
   } else {
     const { jsPDF } = await import('jspdf');
-    const w = canvas.width / 2;
-    const h = canvas.height / 2;
+    const imgW = canvas.width / 2;
+    const imgH = canvas.height / 2;
+    const w = page ? page.w : imgW;
+    const h = page ? page.h : imgH;
     const pdf = new jsPDF({
       orientation: w >= h ? 'l' : 'p',
       unit: 'px',
       format: [w, h],
       hotfix: 'px_scaling',
     } as any);
-    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h);
+    // Fit the sheet image inside the chosen page, preserving aspect
+    const scale = Math.min(w / imgW, h / imgH);
+    const dw = imgW * scale;
+    const dh = imgH * scale;
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (w - dw) / 2, 0, dw, dh);
     pdf.save(`${baseName}.pdf`);
     downloaded = true;
   }
