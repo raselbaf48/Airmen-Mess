@@ -35,6 +35,49 @@ export const MASTER_ID = '48456';
 export const MASTER_PIN = '1111';
 export const MASTER_NAME = 'Master Owner';
 
+const MASTER_PIN_OVERRIDE_KEY = 'airmenmess_master_pin_v1';
+
+/** Effective master PIN: Settings override if set, otherwise the default. */
+export function getMasterPin(): string {
+  try {
+    const override = localStorage.getItem(MASTER_PIN_OVERRIDE_KEY);
+    if (override && override.trim()) return override;
+  } catch {
+    // storage unavailable
+  }
+  return MASTER_PIN;
+}
+
+export function setMasterPin(pin: string): void {
+  try {
+    localStorage.setItem(MASTER_PIN_OVERRIDE_KEY, pin);
+  } catch {
+    // storage unavailable
+  }
+}
+
+/** Change a registered user's PIN after verifying the current one. */
+export function changeUserPin(
+  bdNo: string,
+  currentPin: string,
+  newPin: string
+): { success: boolean; message: string } {
+  const users = loadUsers();
+  const user = users.find((u) => u.bdNo === bdNo);
+  if (!user) return { success: false, message: 'User not found.' };
+  if (user.pin !== currentPin)
+    return { success: false, message: 'Current PIN is incorrect.' };
+  saveUsers(users.map((u) => (u.bdNo === bdNo ? { ...u, pin: newPin } : u)));
+  return { success: true, message: 'PIN updated.' };
+}
+
+/** Master-only PIN reset for a registered user. */
+export function resetUserPin(bdNo: string, newPin: string): void {
+  saveUsers(
+    loadUsers().map((u) => (u.bdNo === bdNo ? { ...u, pin: newPin } : u))
+  );
+}
+
 export interface CurrentUser {
   bdNo: string;
   name: string;

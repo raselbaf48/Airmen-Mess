@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Users,
   Receipt,
@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import type { MessData, MessMember, MessMonth } from '../../types';
 import { memberTotal } from '../../types';
-import { loadMessData, saveMessData } from '../../services/messStorage';
 import { formatTaka, generateUUID } from '../../utils/format';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -85,8 +84,17 @@ interface HeadRow {
   name: string;
 }
 
-export const MessModule: React.FC = () => {
-  const [data, setData] = useState<MessData>(() => loadMessData());
+interface MessModuleProps {
+  data: MessData;
+  onChange: (data: MessData) => void;
+}
+
+export const MessModule: React.FC<MessModuleProps> = ({ data, onChange }) => {
+  const setData = (
+    updater: MessData | ((prev: MessData) => MessData)
+  ) => {
+    onChange(typeof updater === 'function' ? updater(data) : updater);
+  };
   const [search, setSearch] = useState('');
   const [remarksFilter, setRemarksFilter] = useState<RemarksFilter>('all');
 
@@ -119,11 +127,6 @@ export const MessModule: React.FC = () => {
   // Confirm dialogs
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
   const [isDeleteMonthOpen, setIsDeleteMonthOpen] = useState(false);
-
-  // Persist every change
-  useEffect(() => {
-    saveMessData(data);
-  }, [data]);
 
   const activeMonth: MessMonth | undefined = useMemo(() => {
     if (data.months.length === 0) return undefined;

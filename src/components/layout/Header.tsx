@@ -1,61 +1,56 @@
+/**
+ * Airmen Mess — top header bar (Office Management style):
+ * mobile hamburger + active page title on the left, user chip on the right.
+ * Brand, navigation, Install App and Settings live in the Sidebar.
+ */
+
 import React from 'react';
-import { LogOut, User as UserIcon, Download } from 'lucide-react';
-import { bafLogoSrc } from '../../assets/bafLogo';
-import { CURRENT_USER_KEY, CurrentUser, loadCurrentUser } from '../../utils/userStore';
-import { canInstallApp, promptInstallApp, subscribeInstallAvailability } from '../../utils/pwa';
+import { LogOut, Menu, User as UserIcon } from 'lucide-react';
+import { CURRENT_USER_KEY, loadCurrentUser, type CurrentUser } from '../../utils/userStore';
+import { loadProfile, subscribeProfile, type MessProfile } from '../../services/profile';
 
 const AUTH_STORAGE_KEY = 'airmenmess_auth_v1';
 
-export const Header: React.FC = () => {
+export function logoutSession(): void {
+  localStorage.removeItem(AUTH_STORAGE_KEY);
+  localStorage.removeItem(CURRENT_USER_KEY);
+  window.location.reload();
+}
+
+interface HeaderProps {
+  title: string;
+  onOpenMobileSidebar: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({ title, onOpenMobileSidebar }) => {
   const [currentUser] = React.useState<CurrentUser | null>(() => loadCurrentUser());
+  const [profile, setProfile] = React.useState<MessProfile>(() => loadProfile());
 
-  // PWA install: show the button only while the browser offers installation.
-  const [installable, setInstallable] = React.useState<boolean>(() => canInstallApp());
-  React.useEffect(() => subscribeInstallAvailability(() => setInstallable(canInstallApp())), []);
-
-  const handleLogout = () => {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-    localStorage.removeItem(CURRENT_USER_KEY);
-    window.location.reload();
-  };
+  React.useEffect(() => subscribeProfile(() => setProfile(loadProfile())), []);
 
   return (
-    <header className="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 backdrop-blur-md px-4 py-2.5 transition-colors no-print">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        {/* Brand */}
-        <div className="flex items-center gap-2.5 select-none">
-          <img
-            src={bafLogoSrc}
-            alt="Bangladesh Air Force"
-            className="h-10 w-auto"
-          />
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-base tracking-tight bg-gradient-to-r from-teal-300 via-teal-100 to-white bg-clip-text text-transparent">
-                Airmen Mess
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-400 hidden sm:block">
-              Airmen&apos;s Mess · BAF Base ZHR · Block 182, Room 05
+    <header className="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 backdrop-blur-md px-4 py-2.5 no-print">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={onOpenMobileSidebar}
+            className="lg:hidden p-2 rounded-lg bg-slate-800/80 text-slate-300 border border-slate-700/60 cursor-pointer"
+            title="Open Menu"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-teal-400 truncate">
+              {profile.messName} · {profile.base}
             </p>
+            <h1 className="font-extrabold text-base tracking-tight text-slate-100 truncate">
+              {title}
+            </h1>
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Install App (PWA) */}
-          {installable && (
-            <button
-              onClick={() => { void promptInstallApp(); }}
-              title="Install Airmen Mess as an app"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-teal-500 hover:bg-teal-400 text-white rounded-full transition shadow-lg shadow-teal-500/20"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Install App</span>
-            </button>
-          )}
-
-          {/* Current login-gate user */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {currentUser && (
             <div
               title={`Signed in as ${currentUser.rank ? `${currentUser.rank} ` : ''}${currentUser.name} (${currentUser.bdNo})`}
@@ -71,13 +66,11 @@ export const Header: React.FC = () => {
               </span>
             </div>
           )}
-
-          {/* Logout — back to the login gate */}
           <button
-            onClick={handleLogout}
+            onClick={logoutSession}
             aria-label="Logout"
             title="Logout"
-            className="p-2 rounded-lg bg-slate-800/80 hover:bg-red-500/15 text-slate-300 hover:text-red-300 border border-slate-700/60 hover:border-red-500/40 transition"
+            className="p-2 rounded-lg bg-slate-800/80 hover:bg-red-500/15 text-slate-300 hover:text-red-300 border border-slate-700/60 hover:border-red-500/40 transition cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>

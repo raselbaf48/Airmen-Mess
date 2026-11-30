@@ -20,7 +20,7 @@ import {
 import { bafLogoSrc } from '../../assets/bafLogo';
 import {
   MASTER_ID,
-  MASTER_PIN,
+  getMasterPin,
   MASTER_NAME,
   RegisteredUser,
   LoginRecord,
@@ -280,7 +280,7 @@ type ResolvedAccount =
 
 const resolveAccount = (id: string): ResolvedAccount | null => {
   if (id === MASTER_ID) {
-    return { kind: 'master', bdNo: MASTER_ID, name: MASTER_NAME, pin: MASTER_PIN };
+    return { kind: 'master', bdNo: MASTER_ID, name: MASTER_NAME, pin: getMasterPin() };
   }
   const user = findUser(id);
   if (!user) return null;
@@ -481,7 +481,7 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
   // ----- master panel login -----
   const handleMasterLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (masterId.trim() === MASTER_ID && masterPin === MASTER_PIN) {
+    if (masterId.trim() === MASTER_ID && masterPin === getMasterPin()) {
       setMasterError('');
       setPanelTab('approvals');
       setView('masterPanel');
