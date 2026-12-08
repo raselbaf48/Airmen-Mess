@@ -8,17 +8,13 @@
  * also copied to the clipboard so it can be pasted anywhere.
  */
 
+import { triggerFileDownload } from './exporters';
+
 export interface ExportResult {
   downloaded: boolean;
   copied: boolean;
 }
 
-function downloadUrl(url: string, filename: string) {
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-}
 
 export interface ExportPageSetup {
   /** Page width/height in px (orientation already applied). */
@@ -55,9 +51,7 @@ export async function exportElementAs(
   if (format === 'jpg') {
     const jpgBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
     if (jpgBlob) {
-      const url = URL.createObjectURL(jpgBlob);
-      downloadUrl(url, `${baseName}.jpg`);
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      triggerFileDownload(`${baseName}.jpg`, jpgBlob);
       downloaded = true;
     }
   } else {
@@ -77,7 +71,9 @@ export async function exportElementAs(
     const dw = imgW * scale;
     const dh = imgH * scale;
     pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (w - dw) / 2, 0, dw, dh);
-    pdf.save(`${baseName}.pdf`);
+    // Route through triggerFileDownload (native bridge + Downloads store);
+    // pdf.save() silently fails inside the Android WebView.
+    triggerFileDownload(`${baseName}.pdf`, pdf.output('blob'));
     downloaded = true;
   }
   return { downloaded, copied };

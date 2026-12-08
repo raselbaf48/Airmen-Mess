@@ -31,6 +31,7 @@ import {
 import type { MessData } from '../../types';
 import { loadProfile, saveProfile } from '../../services/profile';
 import { MESS_DATA_KEY } from '../../services/messStorage';
+import { triggerFileDownload } from '../../utils/exporters';
 import { FUND_KEY, loadFundEntries, saveFundEntries } from '../../services/fundStorage';
 import {
   MASTER_ID,
@@ -164,12 +165,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       profile: loadProfile(),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `airmen-mess-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    triggerFileDownload(`airmen-mess-backup-${new Date().toISOString().slice(0, 10)}.json`, blob);
     setDataMsg('Backup downloaded.');
   };
 

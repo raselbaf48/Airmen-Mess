@@ -16,8 +16,12 @@ import {
   History,
   ClipboardCheck,
   ChevronDown,
+  Download,
+  Monitor,
+  Smartphone,
 } from 'lucide-react';
 import { bafLogoSrc } from '../../assets/bafLogo';
+import { getNativeBridge, isStandalonePwa, isWailsShell } from '../../utils/exporters';
 import {
   MASTER_ID,
   getMasterPin,
@@ -293,6 +297,133 @@ const resolveAccount = (id: string): ResolvedAccount | null => {
 // ---------------------------------------------------------------------------
 // LoginGate
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Smart app-download block (adapted from OfficeMate's login portal): Android
+// visitors get the APK button, desktop visitors get the real Windows .exe
+// program, iPhone visitors get the Add-to-Home-Screen hint. Hidden inside
+// the native Android app, the Windows (Wails) app, an installed PWA, or
+// when Chrome reports the Android app is already installed on this device
+// (getInstalledRelatedApps, verified through assetlinks.json).
+// ---------------------------------------------------------------------------
+
+const AppDownloadBlock: React.FC = () => {
+  const [appInstalled, setAppInstalled] = useState(false);
+  const [downloadHint, setDownloadHint] = useState('');
+  const [appVersionLabel, setAppVersionLabel] = useState('');
+
+  useEffect(() => {
+    const onInstalled = () => setAppInstalled(true);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => window.removeEventListener('appinstalled', onInstalled);
+  }, []);
+
+  useEffect(() => {
+    const nav = navigator as unknown as {
+      getInstalledRelatedApps?: () => Promise<Array<{ id?: string }>>;
+    };
+    if (typeof nav.getInstalledRelatedApps !== 'function') return;
+    void nav
+      .getInstalledRelatedApps()
+      .then((apps) => {
+        if (apps?.some((a) => a.id === 'baf.airmenmess.app')) {
+          setAppInstalled(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Version label: inside the Android app it shows the installed app's
+  // version (from the native bridge); on the web it shows the latest
+  // published version from /app-version.json.
+  useEffect(() => {
+    const bridge = getNativeBridge();
+    try {
+      const name = bridge?.getVersionName?.();
+      if (name) {
+        setAppVersionLabel(`App Version ${name}`);
+        return;
+      }
+      const code = bridge?.getVersionCode?.();
+      if (code) {
+        setAppVersionLabel(`App Version ${code}`);
+        return;
+      }
+    } catch {
+      // fall through to the published version
+    }
+    void fetch(`/app-version.json?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info: { versionName?: string } | null) => {
+        if (info?.versionName) setAppVersionLabel(`Version ${info.versionName}`);
+      })
+      .catch(() => {});
+  }, []);
+
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  const downloadPlatform: 'android' | 'ios' | 'desktop' = /Android/i.test(ua)
+    ? 'android'
+    : /iPhone|iPad|iPod/i.test(ua)
+      ? 'ios'
+      : 'desktop';
+
+  const hideDownload =
+    !!getNativeBridge() ||
+    (typeof window !== 'undefined' && 'Capacitor' in window) ||
+    isWailsShell() ||
+    isStandalonePwa() ||
+    appInstalled;
+
+  const btnCls =
+    'w-full py-3 px-4 rounded-xl bg-slate-900 border border-emerald-500/35 hover:bg-emerald-500/10 text-emerald-300 font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-colors';
+
+  return (
+    <>
+      {!hideDownload && (
+        <div className="mt-7 pt-5 border-t border-slate-800/80">
+          {downloadPlatform === 'android' ? (
+            <a href="/AirmenMess.apk" download className={btnCls}>
+              <Smartphone className="w-4 h-4" />
+              <span>Download Android App</span>
+              <Download className="w-4 h-4" />
+            </a>
+          ) : downloadPlatform === 'ios' ? (
+            <button
+              type="button"
+              onClick={() =>
+                setDownloadHint(
+                  'In Safari, tap the Share button, then "Add to Home Screen" — Airmen Mess will appear on your phone like an app.'
+                )
+              }
+              className={`${btnCls} cursor-pointer`}
+            >
+              <Smartphone className="w-4 h-4" />
+              <span>Get the iPhone App</span>
+              <Download className="w-4 h-4" />
+            </button>
+          ) : (
+            <a href="/AirmenMess-Setup.exe" download className={btnCls}>
+              <Monitor className="w-4 h-4" />
+              <span>Download PC App</span>
+              <Download className="w-4 h-4" />
+            </a>
+          )}
+          <p className="mt-2 text-center text-[11px] text-slate-500">
+            {downloadHint ||
+              (downloadPlatform === 'desktop'
+                ? 'Get the Airmen Mess program for this computer — it installs with a desktop shortcut.'
+                : 'Get Airmen Mess on your phone — same account, your mess data.')}
+          </p>
+        </div>
+      )}
+      {appVersionLabel ? (
+        <p className="mt-5 text-center text-[11px] tracking-widest text-slate-500 uppercase">
+          {appVersionLabel}
+        </p>
+      ) : null}
+    </>
+  );
+};
 
 interface LoginGateProps {
   onAuthenticated: () => void;
@@ -608,6 +739,8 @@ export const LoginGate: React.FC<LoginGateProps> = ({ onAuthenticated }) => {
                     <UserPlus className="w-3.5 h-3.5" />
                     New member? <span className="font-bold text-emerald-400">Register here</span>
                   </button>
+
+                  <AppDownloadBlock />
                 </>
               )}
             </>

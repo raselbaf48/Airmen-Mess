@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 import {PNG} from 'pngjs';
 
 const SW_SOURCE = `
-const CACHE = 'airmenmess-cache-v1';
+const CACHE = 'airmenmess-cache-__BUILD_STAMP__';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
@@ -116,9 +116,23 @@ function airmenMessPwaAssets() {
           background_color: '#070b14',
           theme_color: '#070b14',
           icons,
+          // Lets Chrome report (via getInstalledRelatedApps, verified
+          // through /.well-known/assetlinks.json) whether the Android app
+          // is already installed, so the login portal can hide its
+          // "Download Android App" button then.
+          prefer_related_applications: false,
+          related_applications: [
+            {
+              platform: 'play',
+              id: 'baf.airmenmess.app',
+            },
+          ],
         };
         fs.writeFileSync(path.join(dist, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
-        fs.writeFileSync(path.join(dist, 'sw.js'), SW_SOURCE.trim() + '\n');
+        // Stamp the service worker per build so every deploy is detected
+        // as an update by main.tsx (updatefound) and old caches are dropped.
+        const sw = SW_SOURCE.replace('__BUILD_STAMP__', String(Date.now()));
+        fs.writeFileSync(path.join(dist, 'sw.js'), sw.trim() + '\n');
       } catch (err) {
         console.warn('PWA asset generation skipped:', err);
       }

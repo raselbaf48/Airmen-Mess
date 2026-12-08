@@ -1,0 +1,13 @@
+{
+  "appId": "baf.airmenmess.app",
+  "appName": "Airmen Mess",
+  "webDir": "dist",
+  "server": {
+    "url": "https://airmen-mess.pages.dev",
+    "cleartext": false
+  },
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#064E3B"
+  }
+}

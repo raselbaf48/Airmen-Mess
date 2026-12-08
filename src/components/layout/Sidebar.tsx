@@ -18,13 +18,14 @@ import {
   PanelLeftClose,
   PanelLeft,
   Download,
+  FolderDown,
 } from 'lucide-react';
 import { bafLogoSrc } from '../../assets/bafLogo';
 import { loadProfile, subscribeProfile, type MessProfile } from '../../services/profile';
 import { loadCurrentUser, type CurrentUser } from '../../utils/userStore';
 import { canInstallApp, promptInstallApp, subscribeInstallAvailability } from '../../utils/pwa';
 
-export type AppTab = 'dashboard' | 'parade-state' | 'nominal' | 'fund' | 'combined-bill';
+export type AppTab = 'dashboard' | 'parade-state' | 'nominal' | 'fund' | 'combined-bill' | 'downloads';
 
 export const TAB_TITLES: Record<AppTab, string> = {
   dashboard: 'Dashboard',
@@ -32,6 +33,7 @@ export const TAB_TITLES: Record<AppTab, string> = {
   nominal: 'Nominal Roll',
   fund: 'Fund — Room & Washroom Fund',
   'combined-bill': 'Combined Bill',
+  downloads: 'Downloads',
 };
 
 interface SidebarProps {
@@ -258,8 +260,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
 
-        {/* Install + Settings */}
+        {/* Downloads + Install + Settings */}
         <div className={`${isCollapsed ? 'px-2 py-2.5 space-y-2' : 'px-3 py-2 space-y-2'} border-t border-[#cde7d8] dark:border-[#0d4f31] bg-[#e4f3eb]/60 dark:bg-[#052818] shrink-0`}>
+          <button
+            type="button"
+            onClick={() => handleSelect('downloads')}
+            className={`flex items-center ${
+              isCollapsed ? 'w-10 h-10 mx-auto justify-center p-0' : 'w-full justify-start px-3 py-2.5 space-x-2.5'
+            } rounded-xl text-xs font-bold transition active:scale-[0.98] cursor-pointer ${
+              activeTab === 'downloads'
+                ? 'bg-gradient-to-r from-[#059669] to-[#0d9488] text-white shadow-md shadow-emerald-600/25 border border-emerald-500/40'
+                : 'bg-white dark:bg-[#083822]/70 border border-[#d6eadf] dark:border-[#0d5635]/60 text-slate-700 dark:text-emerald-100 hover:text-emerald-950 dark:hover:text-white hover:bg-emerald-50 dark:hover:bg-[#0b4a2d] hover:border-emerald-300'
+            }`}
+            title="Downloads"
+          >
+            <FolderDown className={`w-4 h-4 shrink-0 ${activeTab === 'downloads' ? 'text-white' : 'text-slate-600 dark:text-emerald-300'}`} />
+            {!isCollapsed && <span>Downloads</span>}
+          </button>
           {installable && (
             <button
               type="button"

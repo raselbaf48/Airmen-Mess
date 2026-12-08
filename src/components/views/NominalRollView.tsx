@@ -18,6 +18,7 @@ import { loadProfile } from '../../services/profile';
 import { loadUsers } from '../../utils/userStore';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { triggerFileDownload } from '../../utils/exporters';
 
 interface NominalRollViewProps {
   data: MessData;
@@ -36,14 +37,6 @@ const WhatsAppIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange }) => {
   const profile = loadProfile();
@@ -197,12 +190,12 @@ export const NominalRollView: React.FC<NominalRollViewProps> = ({ data, onChange
 
   const handleExportDoc = () => {
     const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Nominal Roll</title></head><body>${exportTableHtml()}</body></html>`;
-    downloadBlob(new Blob(['\ufeff', html], { type: 'application/msword' }), 'Nominal-Roll.doc');
+    triggerFileDownload('Nominal-Roll.doc', new Blob(['\ufeff', html], { type: 'application/msword' }));
   };
 
   const handleExportExcel = () => {
     const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>${exportTableHtml()}</body></html>`;
-    downloadBlob(new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel' }), 'Nominal-Roll.xls');
+    triggerFileDownload('Nominal-Roll.xls', new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel' }));
   };
 
   const filterSelectCls =

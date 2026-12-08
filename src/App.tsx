@@ -15,6 +15,7 @@ import { DashboardView } from './components/views/DashboardView';
 import { ParadeStateView } from './components/views/ParadeStateView';
 import { NominalRollView } from './components/views/NominalRollView';
 import { FundView } from './components/views/FundView';
+import { DownloadsView } from './components/views/DownloadsView';
 import { SettingsModal, loadThemePref, THEME_KEY, type ThemePref } from './components/settings/SettingsModal';
 import { LoginGate } from './components/auth/LoginGate';
 import type { MessData } from './types';
@@ -87,6 +88,7 @@ const MainShell: React.FC = () => {
           {activeTab === 'nominal' && <NominalRollView data={data} onChange={setData} />}
           {activeTab === 'fund' && <FundView />}
           {activeTab === 'combined-bill' && <MessModule data={data} onChange={setData} />}
+          {activeTab === 'downloads' && <DownloadsView />}
         </main>
       </div>
 
