@@ -119,12 +119,14 @@ function airmenMessPwaAssets() {
           // Lets Chrome report (via getInstalledRelatedApps, verified
           // through /.well-known/assetlinks.json) whether the Android app
           // is already installed, so the login portal can hide its
-          // "Download Android App" button then.
+          // "Install Android App" button then. The url is REQUIRED —
+          // without it installed-app detection silently fails in the PWA.
           prefer_related_applications: false,
           related_applications: [
             {
               platform: 'play',
               id: 'baf.airmenmess.app',
+              url: 'https://play.google.com/store/apps/details?id=baf.airmenmess.app',
             },
           ],
         };

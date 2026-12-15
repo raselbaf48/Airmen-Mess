@@ -21,7 +21,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { bafLogoSrc } from '../../assets/bafLogo';
-import { getNativeBridge, isStandalonePwa, isWailsShell } from '../../utils/exporters';
+import { getNativeBridge, isWailsShell } from '../../utils/exporters';
 import {
   MASTER_ID,
   getMasterPin,
@@ -299,12 +299,13 @@ const resolveAccount = (id: string): ResolvedAccount | null => {
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Smart app-download block (adapted from OfficeMate's login portal): Android
+// Smart app-install block (adapted from OfficeMate's login portal): Android
 // visitors get the APK button, desktop visitors get the real Windows .exe
-// program, iPhone visitors get the Add-to-Home-Screen hint. Hidden inside
-// the native Android app, the Windows (Wails) app, an installed PWA, or
-// when Chrome reports the Android app is already installed on this device
-// (getInstalledRelatedApps, verified through assetlinks.json).
+// program, iPhone visitors get the Add-to-Home-Screen hint. Shows in the
+// browser tab AND inside the installed PWA. Hidden only inside the native
+// Android app, inside the Windows (Wails) app, or when Chrome reports the
+// Android app is already installed on this device (getInstalledRelatedApps,
+// verified through assetlinks.json) — including from inside the PWA.
 // ---------------------------------------------------------------------------
 
 const AppDownloadBlock: React.FC = () => {
@@ -367,12 +368,21 @@ const AppDownloadBlock: React.FC = () => {
       ? 'ios'
       : 'desktop';
 
-  const hideDownload =
+  // NOTE: never test `'Capacitor' in window` — if the web bundle ever
+  // imports @capacitor/core it sets window.Capacitor on the plain web too
+  // and would hide the button everywhere. Only the native bridge / a true
+  // native platform counts.
+  const capacitorGlobal =
+    typeof window !== 'undefined'
+      ? (window as unknown as {
+          Capacitor?: { isNativePlatform?: () => boolean; isNative?: boolean };
+        }).Capacitor
+      : undefined;
+  const isNativeApp =
     !!getNativeBridge() ||
-    (typeof window !== 'undefined' && 'Capacitor' in window) ||
-    isWailsShell() ||
-    isStandalonePwa() ||
-    appInstalled;
+    capacitorGlobal?.isNativePlatform?.() === true ||
+    capacitorGlobal?.isNative === true;
+  const hideDownload = isNativeApp || isWailsShell() || appInstalled;
 
   const btnCls =
     'w-full py-3 px-4 rounded-xl bg-slate-900 border border-emerald-500/35 hover:bg-emerald-500/10 text-emerald-300 font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-colors';
@@ -384,7 +394,7 @@ const AppDownloadBlock: React.FC = () => {
           {downloadPlatform === 'android' ? (
             <a href="/AirmenMess.apk" download className={btnCls}>
               <Smartphone className="w-4 h-4" />
-              <span>Download Android App</span>
+              <span>Install Android App</span>
               <Download className="w-4 h-4" />
             </a>
           ) : downloadPlatform === 'ios' ? (
@@ -398,21 +408,21 @@ const AppDownloadBlock: React.FC = () => {
               className={`${btnCls} cursor-pointer`}
             >
               <Smartphone className="w-4 h-4" />
-              <span>Get the iPhone App</span>
+              <span>Install iPhone App</span>
               <Download className="w-4 h-4" />
             </button>
           ) : (
             <a href="/AirmenMess-Setup.exe" download className={btnCls}>
               <Monitor className="w-4 h-4" />
-              <span>Download PC App</span>
+              <span>Install PC App</span>
               <Download className="w-4 h-4" />
             </a>
           )}
           <p className="mt-2 text-center text-[11px] text-slate-500">
             {downloadHint ||
               (downloadPlatform === 'desktop'
-                ? 'Get the Airmen Mess program for this computer — it installs with a desktop shortcut.'
-                : 'Get Airmen Mess on your phone — same account, your mess data.')}
+                ? 'Tap Install — the setup will download; open it to install Airmen Mess with a desktop shortcut. Same account.'
+                : 'Tap Install — the app will download; when it finishes, tap the download notification to install. Same account.')}
           </p>
         </div>
       )}
