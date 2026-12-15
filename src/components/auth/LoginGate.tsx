@@ -306,10 +306,30 @@ const resolveAccount = (id: string): ResolvedAccount | null => {
 // Android app, inside the Windows (Wails) app, or when Chrome reports the
 // Android app is already installed on this device (getInstalledRelatedApps,
 // verified through assetlinks.json) — including from inside the PWA.
+// Detection is Chrome-only and an already-installed PWA can cache the old
+// manifest, so it can silently fail (user's phone, 2026-12-15: native app
+// installed, button still showed). Fallback: once the user taps Install
+// here, remember it in localStorage and hide the button from then on in
+// this browser/PWA.
 // ---------------------------------------------------------------------------
 
 const AppDownloadBlock: React.FC = () => {
   const [appInstalled, setAppInstalled] = useState(false);
+  const [installClicked, setInstallClicked] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('airmenmess_app_install_clicked_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const rememberInstallClick = () => {
+    try {
+      localStorage.setItem('airmenmess_app_install_clicked_v1', '1');
+    } catch {
+      // storage unavailable — button simply stays visible
+    }
+    setInstallClicked(true);
+  };
   const [downloadHint, setDownloadHint] = useState('');
   const [appVersionLabel, setAppVersionLabel] = useState('');
 
@@ -382,7 +402,7 @@ const AppDownloadBlock: React.FC = () => {
     !!getNativeBridge() ||
     capacitorGlobal?.isNativePlatform?.() === true ||
     capacitorGlobal?.isNative === true;
-  const hideDownload = isNativeApp || isWailsShell() || appInstalled;
+  const hideDownload = isNativeApp || isWailsShell() || appInstalled || installClicked;
 
   const btnCls =
     'w-full py-3 px-4 rounded-xl bg-slate-900 border border-emerald-500/35 hover:bg-emerald-500/10 text-emerald-300 font-bold text-xs tracking-wider uppercase flex items-center justify-center gap-2 transition-colors';
@@ -392,7 +412,7 @@ const AppDownloadBlock: React.FC = () => {
       {!hideDownload && (
         <div className="mt-7 pt-5 border-t border-slate-800/80">
           {downloadPlatform === 'android' ? (
-            <a href="/AirmenMess.apk" download className={btnCls}>
+            <a href="/AirmenMess.apk" download onClick={rememberInstallClick} className={btnCls}>
               <Smartphone className="w-4 h-4" />
               <span>Install Android App</span>
               <Download className="w-4 h-4" />
@@ -412,7 +432,7 @@ const AppDownloadBlock: React.FC = () => {
               <Download className="w-4 h-4" />
             </button>
           ) : (
-            <a href="/AirmenMess-Setup.exe" download className={btnCls}>
+            <a href="/AirmenMess-Setup.exe" download onClick={rememberInstallClick} className={btnCls}>
               <Monitor className="w-4 h-4" />
               <span>Install PC App</span>
               <Download className="w-4 h-4" />
