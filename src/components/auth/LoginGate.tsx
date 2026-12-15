@@ -21,7 +21,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { bafLogoSrc } from '../../assets/bafLogo';
-import { getNativeBridge, isWailsShell } from '../../utils/exporters';
+import { getNativeBridge, isStandalonePwa, isWailsShell } from '../../utils/exporters';
 import {
   MASTER_ID,
   getMasterPin,
@@ -449,13 +449,18 @@ const AppDownloadBlock: React.FC = () => {
                 ? 'Tap Install — the setup will download; open it to install Airmen Mess with a desktop shortcut. Same account.'
                 : 'Tap Install — the app will download; when it finishes, tap the download notification to install. Same account.')}
           </p>
-          <button
-            type="button"
-            onClick={rememberInstallClick}
-            className="mt-1 w-full text-center text-[11px] text-slate-500 underline underline-offset-2 cursor-pointer"
-          >
-            Already installed the app? Tap to hide this option
-          </button>
+          {/* Manual hide link only inside the installed PWA — in a browser
+              tab auto-detection works, so no manual option there (user
+              rule 2026-12-15). */}
+          {isStandalonePwa() && (
+            <button
+              type="button"
+              onClick={rememberInstallClick}
+              className="mt-1 w-full text-center text-[11px] text-slate-500 underline underline-offset-2 cursor-pointer"
+            >
+              Already installed the app? Tap to hide this option
+            </button>
+          )}
         </div>
       )}
       {appVersionLabel ? (
