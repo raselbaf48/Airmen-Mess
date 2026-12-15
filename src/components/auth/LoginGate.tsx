@@ -317,7 +317,10 @@ const AppDownloadBlock: React.FC = () => {
   const [appInstalled, setAppInstalled] = useState(false);
   const [installClicked, setInstallClicked] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('airmenmess_app_install_clicked_v1') === '1';
+      return (
+        localStorage.getItem('airmenmess_app_install_clicked_v1') === '1' ||
+        document.cookie.includes('airmenmess_app_install_clicked_v1=1')
+      );
     } catch {
       return false;
     }
@@ -325,6 +328,8 @@ const AppDownloadBlock: React.FC = () => {
   const rememberInstallClick = () => {
     try {
       localStorage.setItem('airmenmess_app_install_clicked_v1', '1');
+      document.cookie =
+        'airmenmess_app_install_clicked_v1=1; max-age=31536000; path=/; SameSite=Lax';
     } catch {
       // storage unavailable — button simply stays visible
     }
@@ -444,6 +449,13 @@ const AppDownloadBlock: React.FC = () => {
                 ? 'Tap Install — the setup will download; open it to install Airmen Mess with a desktop shortcut. Same account.'
                 : 'Tap Install — the app will download; when it finishes, tap the download notification to install. Same account.')}
           </p>
+          <button
+            type="button"
+            onClick={rememberInstallClick}
+            className="mt-1 w-full text-center text-[11px] text-slate-500 underline underline-offset-2 cursor-pointer"
+          >
+            Already installed the app? Tap to hide this option
+          </button>
         </div>
       )}
       {appVersionLabel ? (
